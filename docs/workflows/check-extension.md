@@ -13,10 +13,29 @@ See the [check-extension.yaml](../../.github/workflows/check-extension.yaml)
 | path               | The folder of the Magento store or extension that you are testing                                                                               | false    | .                           |
 | magento_repository | Where to install Magento from                                                                                                                   | false    | https://mirror.mage-os.org/ |
 | composer_cache_key | A key to version the composer cache. Can be incremented if you need to bust the cache.                                                          | false    | \_mageos                    |
+| extension_version  | The version the extension checkout is installed as, see [Extensions the platform already ships](#extensions-the-platform-already-ships)         | false    | ''                          |
 
 ### Matrix Format
 
 The Magento matrix format outlined by the [supported versions action.](https://github.com/graycoreio/github-actions-magento2/tree/main/supported-version/supported.json)
+
+### Extensions the platform already ships
+
+The checkout is added as a Composer path repository, which is canonical, so by default the only version Composer sees is the branch version (`dev-main`). When the Magento project already requires the extension at a version constraint, for example Mage-OS 4.0.0 shipping a module that requires `vendor/your-extension:^1.0`, nothing satisfies that constraint and Composer cannot resolve the project.
+
+Set `extension_version` to install the checkout under a version that does:
+
+- `resolve`: resolves the Magento project without the checkout first and uses the version it picks for the extension. When the project does not require the extension, the branch version is kept.
+- An explicit version, e.g. `1.2.0`.
+
+```yml
+  check-extension:
+    needs: compute_matrix
+    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@v9.2.0 # x-release-please-version
+    with:
+      matrix: ${{ needs.compute_matrix.outputs.matrix }}
+      extension_version: resolve
+```
 
 ## Configuration
 

@@ -36,6 +36,12 @@ on:
         default: false
         description: "Cache the vendor/ directory in addition to the Composer download cache."
 
+    extension_version:
+        type: string
+        required: false
+        default: ""
+        description: "The version the extension checkout is installed as, e.g. `1.2.0`. `resolve` uses the version the Magento project itself requires, for an extension the platform already ships. Empty keeps the branch version (`dev-<branch>`)."
+
   secrets:
     composer_auth:
       required: false
@@ -77,13 +83,31 @@ jobs:
             magento_repository: ${{ inputs.magento_repository }}
             composer_auth: ${{ secrets.composer_auth }}
 
-        - name: Add extension repository
-          working-directory: ${{ steps.setup-magento.outputs.path }}
-          run: composer config repositories.local path ${{ github.workspace }}/${{ inputs.path }}
-
         - name: Get package name
           id: package
           run: echo "name=$(jq -r .name ${{ github.workspace }}/${{ inputs.path }}/composer.json)" >> $GITHUB_OUTPUT
+
+        - name: Add extension repository
+          working-directory: ${{ steps.setup-magento.outputs.path }}
+          run: |
+            if [ "$EXTENSION_VERSION" = "resolve" ]; then
+              cp composer.json composer.resolve.json
+              COMPOSER=composer.resolve.json composer update --no-install --no-progress
+              EXTENSION_VERSION=$(jq -r --arg name "$PACKAGE_NAME" '.packages[] | select(.name == $name) | .version' composer.resolve.lock)
+              rm composer.resolve.json composer.resolve.lock
+              echo "The project resolves $PACKAGE_NAME to '${EXTENSION_VERSION}'"
+            fi
+            if [ -z "$EXTENSION_VERSION" ]; then
+              composer config repositories.local path "$EXTENSION_PATH"
+              exit 0
+            fi
+            composer config repositories.local "$(jq -cn --arg url "$EXTENSION_PATH" --arg name "$PACKAGE_NAME" --arg version "$EXTENSION_VERSION" \
+              '{type: "path", url: $url, options: {versions: {($name): $version}}}')"
+          env:
+            COMPOSER_AUTH: ${{ secrets.composer_auth }}
+            EXTENSION_PATH: ${{ github.workspace }}/${{ inputs.path }}
+            EXTENSION_VERSION: ${{ inputs.extension_version }}
+            PACKAGE_NAME: ${{ steps.package.outputs.name }}
 
         - name: Require extension
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -148,13 +172,31 @@ jobs:
             magento_repository: ${{ inputs.magento_repository }}
             composer_auth: ${{ secrets.composer_auth }}
 
-        - name: Add extension repository
-          working-directory: ${{ steps.setup-magento.outputs.path }}
-          run: composer config repositories.local path ${{ github.workspace }}/${{ inputs.path }}
-
         - name: Get package name
           id: package
           run: echo "name=$(jq -r .name ${{ github.workspace }}/${{ inputs.path }}/composer.json)" >> $GITHUB_OUTPUT
+
+        - name: Add extension repository
+          working-directory: ${{ steps.setup-magento.outputs.path }}
+          run: |
+            if [ "$EXTENSION_VERSION" = "resolve" ]; then
+              cp composer.json composer.resolve.json
+              COMPOSER=composer.resolve.json composer update --no-install --no-progress
+              EXTENSION_VERSION=$(jq -r --arg name "$PACKAGE_NAME" '.packages[] | select(.name == $name) | .version' composer.resolve.lock)
+              rm composer.resolve.json composer.resolve.lock
+              echo "The project resolves $PACKAGE_NAME to '${EXTENSION_VERSION}'"
+            fi
+            if [ -z "$EXTENSION_VERSION" ]; then
+              composer config repositories.local path "$EXTENSION_PATH"
+              exit 0
+            fi
+            composer config repositories.local "$(jq -cn --arg url "$EXTENSION_PATH" --arg name "$PACKAGE_NAME" --arg version "$EXTENSION_VERSION" \
+              '{type: "path", url: $url, options: {versions: {($name): $version}}}')"
+          env:
+            COMPOSER_AUTH: ${{ secrets.composer_auth }}
+            EXTENSION_PATH: ${{ github.workspace }}/${{ inputs.path }}
+            EXTENSION_VERSION: ${{ inputs.extension_version }}
+            PACKAGE_NAME: ${{ steps.package.outputs.name }}
 
         - name: Require extension
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -271,13 +313,31 @@ jobs:
           magento_repository: ${{ inputs.magento_repository }}
           composer_auth: ${{ secrets.composer_auth }}
 
-      - name: Add extension repository
-        working-directory: ${{ steps.setup-magento.outputs.path }}
-        run: composer config repositories.local path ${{ github.workspace }}/${{ inputs.path }}
-
       - name: Get package name
         id: package
         run: echo "name=$(jq -r .name ${{ github.workspace }}/${{ inputs.path }}/composer.json)" >> $GITHUB_OUTPUT
+
+      - name: Add extension repository
+        working-directory: ${{ steps.setup-magento.outputs.path }}
+        run: |
+          if [ "$EXTENSION_VERSION" = "resolve" ]; then
+            cp composer.json composer.resolve.json
+            COMPOSER=composer.resolve.json composer update --no-install --no-progress
+            EXTENSION_VERSION=$(jq -r --arg name "$PACKAGE_NAME" '.packages[] | select(.name == $name) | .version' composer.resolve.lock)
+            rm composer.resolve.json composer.resolve.lock
+            echo "The project resolves $PACKAGE_NAME to '${EXTENSION_VERSION}'"
+          fi
+          if [ -z "$EXTENSION_VERSION" ]; then
+            composer config repositories.local path "$EXTENSION_PATH"
+            exit 0
+          fi
+          composer config repositories.local "$(jq -cn --arg url "$EXTENSION_PATH" --arg name "$PACKAGE_NAME" --arg version "$EXTENSION_VERSION" \
+            '{type: "path", url: $url, options: {versions: {($name): $version}}}')"
+        env:
+          COMPOSER_AUTH: ${{ secrets.composer_auth }}
+          EXTENSION_PATH: ${{ github.workspace }}/${{ inputs.path }}
+          EXTENSION_VERSION: ${{ inputs.extension_version }}
+          PACKAGE_NAME: ${{ steps.package.outputs.name }}
 
       - name: Require extension
         working-directory: ${{ steps.setup-magento.outputs.path }}
