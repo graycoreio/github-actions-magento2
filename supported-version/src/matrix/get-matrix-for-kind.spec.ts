@@ -176,6 +176,22 @@ describe('getMatrixForKind for ecosystem', () => {
         expect(result.magento).toEqual(perProject);
     });
 
+    it('sets the repository that serves each package', () => {
+        const result = getMatrixForKind("latest", project);
+
+        expect(result.include.map((entry) => entry.repository)).toEqual([
+            "https://repo.mage-os.org/",
+            "https://repo.mage-os.org/",
+            "https://mirror.mage-os.org/",
+        ]);
+    });
+
+    it('sets the nightly repository for every entry for `nightly`', () => {
+        const result = getMatrixForKind("nightly", project);
+
+        expect(result.include.every((entry) => entry.repository === "https://upstream-nightly.mage-os.org")).toBe(true);
+    });
+
     it('returns a matrix for `custom` versions from different projects', () => {
         const result = getMatrixForKind("custom", project, "mage-os/project-community-edition:1.0.0,magento/project-community-edition:2.4.8");
 
@@ -186,3 +202,10 @@ describe('getMatrixForKind for ecosystem', () => {
     });
 })
 
+describe('getMatrixForKind repository', () => {
+    it.each(["mage-os", "mage-os-minimal", "magento-open-source"])('does not set a repository for %s', (project) => {
+        const result = getMatrixForKind("latest", project);
+
+        expect(result.include[0].repository).toBeUndefined();
+    });
+})

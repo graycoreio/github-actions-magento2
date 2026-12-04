@@ -27,6 +27,7 @@ export interface PackageMatrixVersion {
     os: string,
     release: string,
     eol: string,
+    repository?: string,
     services?: Services
 }
 

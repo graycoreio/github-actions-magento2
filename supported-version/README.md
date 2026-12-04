@@ -33,7 +33,7 @@ See the [action.yml](./action.yml)
 - `mage-os`
 - `mage-os-minimal`
 - `magento-open-source` (default)
-- `ecosystem` - All of the above in one matrix.
+- `ecosystem` - All of the above in one matrix. Each entry has a `repository` key with the Composer repository that serves its package.
 
 ## Service preferences
 

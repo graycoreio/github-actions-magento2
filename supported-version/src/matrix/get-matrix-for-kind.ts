@@ -7,9 +7,23 @@ import { getCurrentlySupportedVersions } from "../kind/get-currently-supported";
 import { getUsableVersions } from "../kind/get-usable";
 import { amendMatrixForNext } from "../nightly/amend-matrix-for-next";
 import { getRecentVersions } from "../kind/recent";
+import { addRepositories } from "./add-repositories";
+import { GithubActionsMatrix } from "./matrix-type";
 
-export const getMatrixForKind = (kind: string, project: string, versions = "", recent_time_frame = '2y') => {
-    
+const NIGHTLY_REPOSITORY = 'https://upstream-nightly.mage-os.org';
+
+export const getMatrixForKind = (kind: string, project: string, versions = "", recent_time_frame = '2y'): GithubActionsMatrix => {
+    const matrix = getMatrixForKindWithoutRepositories(kind, project, versions, recent_time_frame);
+
+    // An ecosystem matrix mixes packages that are served by different Composer repositories.
+    if (project === 'ecosystem') {
+        return addRepositories(matrix, kind === 'nightly' ? NIGHTLY_REPOSITORY : undefined);
+    }
+
+    return matrix;
+}
+
+const getMatrixForKindWithoutRepositories = (kind: string, project: string, versions: string, recent_time_frame: string): GithubActionsMatrix => {
     switch(kind){
         case 'latest': 
           return getMatrixForVersions(project, latestJson[project as keyof typeof latestJson]);
@@ -18,7 +32,7 @@ export const getMatrixForKind = (kind: string, project: string, versions = "", r
         case 'usable':
           return getMatrixForVersions(project, getUsableVersions(project));
         case 'nightly':
-          return amendMatrixForNext(getMatrixForVersions(project, nightlyJson[project as keyof typeof nightlyJson]), 'https://upstream-nightly.mage-os.org', getDayBefore());
+          return amendMatrixForNext(getMatrixForVersions(project, nightlyJson[project as keyof typeof nightlyJson]), NIGHTLY_REPOSITORY, getDayBefore());
         case 'all':
           return getMatrixForVersions(project, Object.keys(getIndividualVersionsForProject(project)));
         case 'custom':
