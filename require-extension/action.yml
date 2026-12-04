@@ -1,0 +1,99 @@
+name: "Require Magento extension"
+author: "Graycore"
+description: "Requires a Magento extension checkout into a Magento project through a Composer path repository."
+
+inputs:
+  path:
+    required: true
+    description: "Path to the Magento root directory. Typically the output of the setup-magento action."
+
+  extension_path:
+    required: false
+    default: "."
+    description: "Path to the extension checkout, relative to the workspace."
+
+  extra_requirements:
+    required: false
+    default: ""
+    description: "Newline-separated packages to require alongside the extension, e.g. `symfony/mailer:8.0.0 as 7.3.0` to test against a dependency the platform pins lower."
+
+  composer_auth:
+    required: false
+    description: "Composer authentication credentials JSON."
+
+outputs:
+  package_name:
+    description: "The Composer package name of the extension."
+    value: ${{ steps.package.outputs.name }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Get package name
+      id: package
+      shell: bash
+      run: echo "name=$(jq -r .name "$EXTENSION_PATH/composer.json")" >> "$GITHUB_OUTPUT"
+      env:
+        EXTENSION_PATH: ${{ github.workspace }}/${{ inputs.extension_path }}
+
+    - name: Resolve Magento project
+      shell: bash
+      working-directory: ${{ inputs.path }}
+      run: composer update --no-install
+      env:
+        COMPOSER_AUTH: ${{ inputs.composer_auth }}
+
+    ## When the platform already requires the extension (e.g. Mage-OS ships Mago, which requires
+    ## `mage-os/module-ai-base`), the checkout's `dev-<branch>` version can't satisfy that constraint,
+    ## so the checkout is installed as the version the platform locks.
+    - name: Get locked extension version
+      id: locked
+      shell: bash
+      working-directory: ${{ inputs.path }}
+      run: |
+        VERSION=$(jq -r --arg name "$PACKAGE_NAME" '.packages[] | select(.name == $name) | .version' composer.lock)
+        echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      env:
+        PACKAGE_NAME: ${{ steps.package.outputs.name }}
+
+    - name: Add extension repository
+      if: steps.locked.outputs.version == ''
+      shell: bash
+      working-directory: ${{ inputs.path }}
+      run: composer config repositories.local path "$EXTENSION_PATH"
+      env:
+        EXTENSION_PATH: ${{ github.workspace }}/${{ inputs.extension_path }}
+
+    - name: Add extension repository as the locked version
+      if: steps.locked.outputs.version != ''
+      shell: bash
+      working-directory: ${{ inputs.path }}
+      run: |
+        echo "::notice::The Magento project requires $PACKAGE_NAME, installing the checkout labelled as $VERSION"
+        REPOSITORY=$(jq -cn --arg url "$EXTENSION_PATH" --arg name "$PACKAGE_NAME" --arg version "$VERSION" \
+          '{type: "path", url: $url, options: {versions: {($name): $version}}}')
+        composer config repositories.local "$REPOSITORY"
+      env:
+        EXTENSION_PATH: ${{ github.workspace }}/${{ inputs.extension_path }}
+        PACKAGE_NAME: ${{ steps.package.outputs.name }}
+        VERSION: ${{ steps.locked.outputs.version }}
+
+    - name: Require extension
+      shell: bash
+      working-directory: ${{ inputs.path }}
+      run: |
+        REQUIREMENTS=("$PACKAGE_NAME:@dev")
+        while read -r REQUIREMENT; do
+          if [ -n "$REQUIREMENT" ]; then
+            REQUIREMENTS+=("$REQUIREMENT")
+          fi
+        done <<< "$EXTRA_REQUIREMENTS"
+        composer require "${REQUIREMENTS[@]}" --no-install -W
+      env:
+        COMPOSER_AUTH: ${{ inputs.composer_auth }}
+        PACKAGE_NAME: ${{ steps.package.outputs.name }}
+        EXTRA_REQUIREMENTS: ${{ inputs.extra_requirements }}
+
+branding:
+  icon: "package"
+  color: "gray-dark"

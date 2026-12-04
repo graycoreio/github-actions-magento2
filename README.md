@@ -35,6 +35,7 @@ If the reusable workflows do not fit your needs, the individual actions are the 
 | [Fix Magento Install](./fix-magento-install/README.md)       | A Github Action that fixes Magento before `composer install`                              |
 | [Cache Magento](./cache-magento/README.md)                   | A Github Action that creates a composer cache for a Magento extension or store.           |
 | [Setup Magento](./setup-magento/README.md)                   | A Github Action that sets up Magento before `composer install` for an extension or store. |
+| [Require Extension](./require-extension/README.md)           | A Github Action that requires an extension checkout into a Magento project.               |
 | [Get Magento Version](./get-magento-version/README.md)       | A Github Action that computes the installed Magento version.                              |
 | [Get Composer Version](./get-composer-version/README.md)     | A Github Action that computes an installed Composer version.                              |
 | [Coding Standard](./coding-standard/README.md)               | A Github Action that runs the Magento Coding Standard.                                    |
