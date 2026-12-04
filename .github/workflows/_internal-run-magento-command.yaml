@@ -30,6 +30,7 @@ jobs:
       - uses: ./supported-version
         id: supported-version
         with:
+          project: ecosystem
           kind: latest
 
   container:
@@ -49,7 +50,7 @@ jobs:
         tools: composer:v${{ matrix.composer }}
         mode: extension
         magento_version: ${{ matrix.magento }}
-        magento_repository: "https://mirror.mage-os.org/"
+        magento_repository: ${{ matrix.repository }}
         composer_auth: ${{ secrets.COMPOSER_AUTH }}
 
     - run: composer update --no-install
@@ -115,7 +116,7 @@ jobs:
         tools: composer:v${{ matrix.composer }}
         mode: extension
         magento_version: ${{ matrix.magento }}
-        magento_repository: "https://mirror.mage-os.org/"
+        magento_repository: ${{ matrix.repository }}
         composer_auth: ${{ secrets.COMPOSER_AUTH }}
 
     - run: composer update --no-install

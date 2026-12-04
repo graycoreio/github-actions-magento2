@@ -21,7 +21,6 @@ on:
 
 env:
   magento_folder: _ghamagento
-  MAGENTO_COMPOSER_REPO: "https://mirror.mage-os.org/"
 
 jobs:
   compute_matrix:
@@ -33,6 +32,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./supported-version
         with:
+          project: ecosystem
           kind: currently-supported
         id: supported-version
       - run: echo ${{ steps.supported-version.outputs.matrix }}
@@ -46,6 +46,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./supported-version
         with:
+          project: ecosystem
           kind: latest
         id: supported-version
 
@@ -64,7 +65,7 @@ jobs:
         php-version: ${{ matrix.php }}
         tools: composer:v${{ matrix.composer }}
 
-    - run: composer create-project --repository-url="${{ env.MAGENTO_COMPOSER_REPO }}" "${{ matrix.magento }}" "${{ env.magento_folder }}" --no-install
+    - run: composer create-project --repository-url="${{ matrix.repository }}" "${{ matrix.magento }}" "${{ env.magento_folder }}" --no-install
       name: Create Store to simulate a real Magento store in a real repo.
       env:
         COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
@@ -214,7 +215,7 @@ jobs:
         php-version: ${{ matrix.php }}
         tools: composer:v${{ matrix.composer }}
         mode: extension
-        magento_repository: ${{ env.MAGENTO_COMPOSER_REPO }}
+        magento_repository: ${{ matrix.repository }}
         composer_auth: ${{ secrets.COMPOSER_AUTH }}
         magento_version: ${{ matrix.magento }}
 
