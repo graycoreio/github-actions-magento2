@@ -8,6 +8,14 @@ describe('getIndividialVersionsForProject', () => {
         expect(Object.keys(getIndividualVersionsForProject("mage-os-minimal")).length).toBeGreaterThan(0)
     })
 
+    it('returns the individual versions of every project for ecosystem', () => {
+        expect(getIndividualVersionsForProject("ecosystem")).toEqual({
+            ...getIndividualVersionsForProject("mage-os"),
+            ...getIndividualVersionsForProject("mage-os-minimal"),
+            ...getIndividualVersionsForProject("magento-open-source"),
+        })
+    })
+
     it('throws error if no individual versions are specified for given project', () => {
         expect(() => getIndividualVersionsForProject(<Project>"ahsoka")).toThrow()
     })
@@ -18,6 +26,14 @@ describe('getCompositeVersionsForProject', () => {
         expect(Object.keys(getCompositeVersionsForProject("magento-open-source")).length).toBeGreaterThan(0)
         expect(Object.keys(getCompositeVersionsForProject("mage-os")).length).toBeGreaterThan(0)
         expect(Object.keys(getCompositeVersionsForProject("mage-os-minimal")).length).toBeGreaterThan(0)
+    })
+
+    it('returns the composite versions of every project for ecosystem', () => {
+        expect(getCompositeVersionsForProject("ecosystem")).toEqual({
+            ...getCompositeVersionsForProject("mage-os"),
+            ...getCompositeVersionsForProject("mage-os-minimal"),
+            ...getCompositeVersionsForProject("magento-open-source"),
+        })
     })
 
     it('throws error if no composite versions are specified for given project', () => {

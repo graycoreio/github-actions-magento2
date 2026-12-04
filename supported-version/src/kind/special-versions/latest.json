@@ -1,5 +1,6 @@
 {
   "mage-os": ["mage-os/project-community-edition"],
   "mage-os-minimal": ["mage-os/project-minimal-edition"],
-  "magento-open-source": ["magento/project-community-edition"]
+  "magento-open-source": ["magento/project-community-edition"],
+  "ecosystem": ["mage-os/project-community-edition", "mage-os/project-minimal-edition", "magento/project-community-edition"]
 }

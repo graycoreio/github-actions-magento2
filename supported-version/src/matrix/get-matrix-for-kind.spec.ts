@@ -136,3 +136,53 @@ describe('getMatrixForKind for magento-open-source', () => {
         expect(() => getMatrixForKind("custom", project)).toThrow();
     });
 })
+describe('getMatrixForKind for ecosystem', () => {
+    const project = "ecosystem";
+
+    it('returns the latest version of every project for `latest`', () => {
+        const result = getMatrixForKind("latest", project);
+
+        expect(result.magento).toEqual([
+            "mage-os/project-community-edition",
+            "mage-os/project-minimal-edition",
+            "magento/project-community-edition",
+        ]);
+        expect(result.include.map((entry) => entry.magento)).toEqual(result.magento);
+    });
+
+    it('returns the nightly version of every project for `nightly`', () => {
+        const result = getMatrixForKind("nightly", project);
+
+        expect(result.magento).toEqual([
+            "mage-os/project-community-edition:@alpha",
+            "mage-os/project-minimal-edition:@alpha",
+            "magento/project-community-edition:@alpha",
+        ]);
+    });
+
+    it('returns the versions of every project for `all`', () => {
+        const result = getMatrixForKind("all", project);
+        const perProject = ["mage-os", "mage-os-minimal", "magento-open-source"]
+            .flatMap((p) => getMatrixForKind("all", p).magento);
+
+        expect(result.magento).toEqual(perProject);
+    });
+
+    it('returns the currently supported versions of every project for `currently-supported`', () => {
+        const result = getMatrixForKind("currently-supported", project);
+        const perProject = ["mage-os", "mage-os-minimal", "magento-open-source"]
+            .flatMap((p) => getMatrixForKind("currently-supported", p).magento);
+
+        expect(result.magento).toEqual(perProject);
+    });
+
+    it('returns a matrix for `custom` versions from different projects', () => {
+        const result = getMatrixForKind("custom", project, "mage-os/project-community-edition:1.0.0,magento/project-community-edition:2.4.8");
+
+        expect(result.magento).toEqual([
+            "mage-os/project-community-edition:1.0.0",
+            "magento/project-community-edition:2.4.8",
+        ]);
+    });
+})
+
