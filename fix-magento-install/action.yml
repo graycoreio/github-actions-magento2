@@ -33,13 +33,13 @@ runs:
       if: |
         steps.init-magento-get-magento-version.outputs.version == '"2.4.0"'
 
-    # Composer 2.9+ blocks league/flysystem 2.x (PKSA-w9tt-7782-78jx), which 2.4.7 requires. Remove both
-    # steps once thephpleague/flysystem#1925 ships a patched 2.x or 2.4.7 leaves the supported matrix.
+    # Composer 2.9+ blocks packages with security advisories. The steps below ignore, for blocking only,
+    # advisories that have no patched release in the major version these Magento versions require.
     - name: Check if this version of composer blocks insecure packages
       uses: graycoreio/github-actions-magento2/semver-compare@main
       id: is-composer-blocking-insecure
       if: |
-        startsWith(steps.init-magento-get-magento-version.outputs.version, '"2.4.7')
+        (startsWith(steps.init-magento-get-magento-version.outputs.version, '"2.4.7') || startsWith(steps.init-magento-get-magento-version.outputs.version, '"2.4.8'))
       with:
         version: 2.9
         compare_against: ${{ steps.init-magento-get-composer-version.outputs.version }}
@@ -52,6 +52,16 @@ runs:
       working-directory: ${{ inputs.magento_directory }}
       if: |
         startsWith(steps.init-magento-get-magento-version.outputs.version, '"2.4.7')
+        && steps.is-composer-blocking-insecure.outputs.result < 1
+
+    - run: |
+        composer config --no-interaction --merge --json audit.ignore \
+          '{"PKSA-nw7t-jkd4-nbqj": {"apply": "block", "reason": "No patched web-token/jwt-framework 3.x: https://github.com/web-token/jwt-framework/security/advisories/GHSA-47cp-rxmj-fwr5"}, "PKSA-v91r-5yvq-6fb3": {"apply": "block", "reason": "No patched web-token/jwt-framework 3.x: https://github.com/web-token/jwt-framework/security/advisories/GHSA-9wrh-rc32-f9pr"}}'
+      shell: bash
+      name: Fixup web-token/jwt-framework advisories blocking install
+      working-directory: ${{ inputs.magento_directory }}
+      if: |
+        (startsWith(steps.init-magento-get-magento-version.outputs.version, '"2.4.7') || startsWith(steps.init-magento-get-magento-version.outputs.version, '"2.4.8'))
         && steps.is-composer-blocking-insecure.outputs.result < 1
 
     - run: |
