@@ -11,7 +11,7 @@ See the [check-extension.yaml](../../.github/workflows/check-extension.yaml)
 | matrix             | JSON string of [version matrix for Magento](./#matrix-format)                                                                                   | true     | NULL                        |
 | fail-fast          | Same as Github's [fail-fast](https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions#jobsjob_idstrategyfail-fast) | false    | true                        |
 | path               | The folder of the Magento store or extension that you are testing                                                                               | false    | .                           |
-| magento_repository | Where to install Magento from                                                                                                                   | false    | https://mirror.mage-os.org/ |
+| magento_repository | Where to install Magento from, unless the matrix entry sets `repository` (e.g. supported-version's `ecosystem` project)                         | false    | https://mirror.mage-os.org/ |
 | composer_cache_key | A key to version the composer cache. Can be incremented if you need to bust the cache.                                                          | false    | \_mageos                    |
 
 ### Matrix Format
