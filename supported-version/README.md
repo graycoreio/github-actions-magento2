@@ -36,7 +36,7 @@ See the [action.yml](./action.yml)
 - `ecosystem` - All of the above in one matrix. Each entry has a `repository` key with the Composer repository that serves its package.
 
 > [!WARNING]
-> No single repository serves every `ecosystem` entry. Install each entry from its `repository` key. `integration.yaml` and `check-extension.yaml` take one `magento_repository` for the whole matrix (default `https://mirror.mage-os.org/`, which doesn't serve `mage-os/*` packages), so Mage-OS entries fail there.
+> Use each entry's `repository` key when you install it. If you pass an `ecosystem` matrix to `integration.yaml` or `check-extension.yaml`, every entry installs from your one `magento_repository` (default `https://mirror.mage-os.org/`), and your Mage-OS entries will fail.
 
 ## Service preferences
 
