@@ -6,6 +6,7 @@ describe('isKnownProject', () => {
       expect(isKnownProject("mage-os")).toBe(true)
       expect(isKnownProject("mage-os-minimal")).toBe(true)
       expect(isKnownProject("magento-open-source")).toBe(true)
+      expect(isKnownProject("ecosystem")).toBe(true)
   });
 
   it('throws a message if for unknown projects', () => {

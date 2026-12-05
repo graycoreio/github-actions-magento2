@@ -10,13 +10,15 @@ import magentoOpenSourceComposite from './magento-open-source/composite.json';
 const individual = <Record<string, Record<string, PackageMatrixVersion>>><unknown>{
     'mage-os': mageOsIndividual,
     'mage-os-minimal': mageOsMinimalIndividual,
-    'magento-open-source': magentoOpenSourceIndividual
+    'magento-open-source': magentoOpenSourceIndividual,
+    'ecosystem': { ...mageOsIndividual, ...mageOsMinimalIndividual, ...magentoOpenSourceIndividual }
 }
 
 const composite = <Record<string, Record<string, PackageMatrixVersion>>><unknown>{
     'mage-os': mageOsComposite,
     'mage-os-minimal': mageOsMinimalComposite,
-    'magento-open-source': magentoOpenSourceComposite
+    'magento-open-source': magentoOpenSourceComposite,
+    'ecosystem': { ...mageOsComposite, ...mageOsMinimalComposite, ...magentoOpenSourceComposite }
 }
 
 export const getIndividualVersionsForProject = (project: string): Record<string, PackageMatrixVersion> => {

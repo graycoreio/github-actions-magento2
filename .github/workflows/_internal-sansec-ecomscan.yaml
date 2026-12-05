@@ -17,9 +17,6 @@ on:
     - "!**/*.md"
   workflow_dispatch:
 
-env:
-  MAGENTO_COMPOSER_REPO: "https://mirror.mage-os.org/"
-
 jobs:
   compute_matrix:
     if: "!startsWith(github.head_ref, 'release-please')"
@@ -30,6 +27,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./supported-version
         with:
+          project: ecosystem
           kind: currently-supported
         id: supported-version
 
@@ -52,7 +50,7 @@ jobs:
           php-version: ${{ matrix.php }}
           tools: composer:v${{ matrix.composer }}
           mode: extension
-          magento_repository: ${{ env.MAGENTO_COMPOSER_REPO }}
+          magento_repository: ${{ matrix.repository }}
           magento_version: ${{ matrix.magento }}
           composer_auth: ${{ secrets.COMPOSER_AUTH }}
 
