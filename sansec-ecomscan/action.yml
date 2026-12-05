@@ -22,6 +22,11 @@ inputs:
     default: 'true'
     description: "Skip server / os level checks like copy-fail"
 
+outputs:
+  findings:
+    description: "The CSV findings reported by eComscan. Empty when the scan is clean."
+    value: ${{ steps.ecomscan.outputs.findings }}
+
 runs:
   using: composite
   steps:
@@ -34,6 +39,7 @@ runs:
       run: chmod +x ecomscan
   
     - name: Run eComscan
+      id: ecomscan
       shell: bash
       env:
         ECOMSCAN_KEY: ${{ inputs.license }}
@@ -42,6 +48,11 @@ runs:
         FLAGS=(--no-auto-update --deep --format=csv)
         [ "${{ inputs.skip_database }}" = "true" ] && FLAGS+=(--skip-database)
         output=$(./ecomscan "${FLAGS[@]}" "${{ inputs.path }}")
+        {
+          echo "findings<<ECOMSCAN_FINDINGS"
+          [ -n "$output" ] && echo "$output"
+          echo "ECOMSCAN_FINDINGS"
+        } >> "$GITHUB_OUTPUT"
         if [ -n "$output" ]; then
           echo "Security issues found:"
           echo "$output"
