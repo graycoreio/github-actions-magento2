@@ -15,7 +15,7 @@ inputs:
   extra_requirements:
     required: false
     default: ""
-    description: "Newline-separated packages to require alongside the extension, e.g. `symfony/mailer:8.0.0 as 7.3.0` to test against a dependency the platform pins lower."
+    description: "Newline-separated packages to require alongside the extension, e.g. `symfony/mailer:8.0.0 as 7.4.0` to test against a dependency the platform pins lower."
 
   composer_auth:
     required: false
