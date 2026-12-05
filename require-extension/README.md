@@ -22,7 +22,7 @@ A path repository gives the checkout the version `dev-<branch>`, which fails `^1
 
 ## Dependencies the platform pins lower
 
-If the checkout requires a higher version of a dependency than the platform allows, pass an [inline alias](https://getcomposer.org/doc/articles/aliases.md#require-inline-alias) in `extra_requirements`. The aliased version must satisfy the platform's constraint.
+If your package requires a higher version of a dependency than the platform allows, pass an [inline alias](https://getcomposer.org/doc/articles/aliases.md#require-inline-alias) in `extra_requirements`. The aliased version must satisfy the platform's constraint.
 
 ```mermaid
 flowchart TD
