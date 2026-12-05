@@ -36,8 +36,6 @@ jobs:
     strategy:
       matrix: ${{ fromJSON(needs.compute_matrix.outputs.matrix) }}
       fail-fast: false
-    # Upstream Magento lags behind on security releases, so known core advisories should not block CI.
-    continue-on-error: ${{ startsWith(matrix.magento, 'magento/') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -76,10 +74,12 @@ jobs:
 
       - uses: ./sansec-ecomscan
         id: ecomscan
+        # Upstream Magento lags behind on security releases, so known core advisories should not block CI.
+        continue-on-error: ${{ startsWith(matrix.magento, 'magento/') }}
         with:
           license: ${{ secrets.SANSEC_LICENSE_KEY }}
           path: ${{ steps.setup-magento.outputs.path }}
 
-      - if: failure() && steps.ecomscan.outcome == 'failure' && startsWith(matrix.magento, 'magento/')
+      - if: steps.ecomscan.outcome == 'failure'
         shell: bash
         run: echo "::warning title=eComscan findings in upstream Magento::${{ matrix.magento }} has unpatched core advisories. See the eComscan step log for details."
