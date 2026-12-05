@@ -290,6 +290,11 @@ jobs:
           sed -i "s/'elasticsearch-host' => 'localhost'/'elasticsearch-host' => '127.0.0.1'/" etc/install-config-mysql.php.dist
           sed -i "s/'amqp-host' => 'localhost'/'amqp-host' => '127.0.0.1'/" etc/install-config-mysql.php.dist
 
+      - name: Remove AMQP settings when the matrix has no RabbitMQ service
+        if: ${{ !matrix.services.rabbitmq }}
+        working-directory:  ${{ steps.setup-magento.outputs.path }}/dev/tests/integration
+        run: sed -i "/'amqp-/d" etc/install-config-mysql.php.dist
+
       - name: Enable log-bin-trust-function-creators
         run: |
           mysql -h127.0.0.1 -uroot -prootpassword -e "SET GLOBAL log_bin_trust_function_creators = 1;"
