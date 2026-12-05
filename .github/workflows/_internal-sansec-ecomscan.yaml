@@ -6,6 +6,7 @@ on:
     - main
     paths:
     - ".github/workflows/_internal-sansec-ecomscan.yaml"
+    - ".github/sansec-ecomscan-baseline.csv"
     - "sansec-ecomscan/**"
     - "!**/*.md"
   pull_request:
@@ -13,6 +14,7 @@ on:
     - main
     paths:
     - ".github/workflows/_internal-sansec-ecomscan.yaml"
+    - ".github/sansec-ecomscan-baseline.csv"
     - "sansec-ecomscan/**"
     - "!**/*.md"
   workflow_dispatch:
@@ -74,12 +76,32 @@ jobs:
 
       - uses: ./sansec-ecomscan
         id: ecomscan
-        # Upstream Magento lags behind on security releases, so known core advisories should not block CI.
-        continue-on-error: ${{ startsWith(matrix.magento, 'magento/') }}
+        continue-on-error: true
         with:
           license: ${{ secrets.SANSEC_LICENSE_KEY }}
           path: ${{ steps.setup-magento.outputs.path }}
 
-      - if: steps.ecomscan.outcome == 'failure'
+      # Upstream Magento ships some core advisory fixes late, so its known findings are tolerated via a baseline.
+      - name: Compare findings to baseline
         shell: bash
-        run: echo "::warning title=eComscan findings in upstream Magento::${{ matrix.magento }} has unpatched core advisories. See the eComscan step log for details."
+        env:
+          OUTCOME: ${{ steps.ecomscan.outcome }}
+          FINDINGS: ${{ steps.ecomscan.outputs.findings }}
+          INSTALL_PATH: ${{ steps.setup-magento.outputs.path }}
+          BASELINE: ${{ startsWith(matrix.magento, 'magento/') && '.github/sansec-ecomscan-baseline.csv' || '' }}
+        run: |
+          if [ "$OUTCOME" = "failure" ] && [ -z "$FINDINGS" ]; then
+            echo "::error::eComscan failed without reporting findings"
+            exit 1
+          fi
+          actual=$(echo "$FINDINGS" | awk -F, -v prefix="file:$INSTALL_PATH/" 'NF { if (index($3, prefix) == 1) $3 = substr($3, length(prefix) + 1); print $3 "," $4 }' | sort -u)
+          expected=$([ -n "$BASELINE" ] && sort -u "$BASELINE" || true)
+          new=$(comm -23 <(echo "$actual") <(echo "$expected") | sed '/^$/d')
+          stale=$(comm -13 <(echo "$actual") <(echo "$expected") | sed '/^$/d')
+          while IFS= read -r line; do
+            if [ -n "$line" ]; then echo "::warning title=Stale eComscan baseline entry::$line is no longer reported. Remove it from $BASELINE."; fi
+          done <<< "$stale"
+          while IFS= read -r line; do
+            if [ -n "$line" ]; then echo "::error title=New eComscan finding::$line"; fi
+          done <<< "$new"
+          [ -z "$new" ]
