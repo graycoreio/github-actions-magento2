@@ -20,6 +20,15 @@ flowchart TD
 
 A path repository gives the checkout the version `dev-<branch>`, which fails `^1.0`. When the project already locks the extension, this action gives the checkout the locked version instead.
 
+No extra input is needed; the action detects the locked version:
+
+```yaml
+- uses: graycoreio/github-actions-magento2/require-extension@main
+  with:
+    path: ${{ steps.setup-magento.outputs.path }}
+    composer_auth: ${{ secrets.composer_auth }}
+```
+
 ## Dependencies the platform pins lower
 
 If your package requires a higher version of a dependency than the platform allows, pass an [inline alias](https://getcomposer.org/doc/articles/aliases.md#require-inline-alias) in `extra_requirements`. The aliased version must satisfy the platform's constraint.
@@ -32,4 +41,13 @@ flowchart TD
     M --> N["no extra_requirements<br/>fails"]
     M --> W["symfony/mailer:8.0.0 as 7.3.0<br/>fails ^7.4"]
     M --> R["symfony/mailer:8.0.0 as 7.4.0<br/>passes"]
+```
+
+```yaml
+- uses: graycoreio/github-actions-magento2/require-extension@main
+  with:
+    path: ${{ steps.setup-magento.outputs.path }}
+    composer_auth: ${{ secrets.composer_auth }}
+    extra_requirements: |
+      symfony/mailer:8.0.0 as 7.4.0
 ```
