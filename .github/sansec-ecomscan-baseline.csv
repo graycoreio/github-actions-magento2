@@ -1,0 +1,5 @@
+vendor/magento/framework/Escaper.php,Magento core vulnerability (APSB26-138)
+vendor/magento/framework/Lock/Backend/FileLock.php,Magento core vulnerability (APSB26-153)
+vendor/magento/module-backend/Model/Widget/Grid/Row/UrlGeneratorFactory.php,Magento core vulnerability
+vendor/magento/module-catalog-inventory/Model/ResourceModel/Stock/Item.php,Magento core vulnerability (APSB26-73)
+vendor/magento/module-customer/Controller/Account/Edit.php,Magento core vulnerability (APSB26-92)
