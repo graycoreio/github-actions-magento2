@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [9.3.1](https://github.com/graycoreio/github-actions-magento2/compare/v9.3.0...v9.3.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **check-extension:** honor `coding-standard` in check-extension.json ([#381](https://github.com/graycoreio/github-actions-magento2/issues/381)) ([fdeebf2](https://github.com/graycoreio/github-actions-magento2/commit/fdeebf21b2dba6342a2cd9b752880f2b5397e7a9))
+
 ## [9.3.0](https://github.com/graycoreio/github-actions-magento2/compare/v9.2.0...v9.3.0) (2026-12-05)
 
 
