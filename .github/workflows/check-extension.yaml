@@ -180,7 +180,8 @@ jobs:
 
     coding-standard:
       runs-on:  ${{ matrix.os }}
-      needs: compute_latest_matrix
+      needs: [compute_resolved, compute_latest_matrix]
+      if: ${{ fromJSON(needs.compute_resolved.outputs.resolved)['coding-standard'].enabled != false }}
       strategy:
           matrix: ${{ fromJSON(needs.compute_latest_matrix.outputs.matrix) }}
           fail-fast: ${{ inputs.fail-fast }}
