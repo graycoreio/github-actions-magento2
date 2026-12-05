@@ -36,6 +36,12 @@ on:
         default: false
         description: "Cache the vendor/ directory in addition to the Composer download cache."
 
+    extra_requirements:
+        type: string
+        required: false
+        default: ""
+        description: "Newline-separated packages to require alongside the extension, e.g. `symfony/mailer:8.0.0 as 7.3.0` to test against a dependency the platform pins lower."
+
   secrets:
     composer_auth:
       required: false
@@ -77,24 +83,13 @@ jobs:
             magento_repository: ${{ matrix.repository || inputs.magento_repository }}
             composer_auth: ${{ secrets.composer_auth }}
 
-        - name: Add extension repository
-          working-directory: ${{ steps.setup-magento.outputs.path }}
-          run: composer config repositories.local path ${{ github.workspace }}/${{ inputs.path }}
-
-        - name: Get package name
-          id: package
-          run: echo "name=$(jq -r .name ${{ github.workspace }}/${{ inputs.path }}/composer.json)" >> $GITHUB_OUTPUT
-
-        - name: Require extension
-          working-directory: ${{ steps.setup-magento.outputs.path }}
-          run: composer require "${{ steps.package.outputs.name }}:@dev" --no-install
-          env:
-            COMPOSER_AUTH: ${{ secrets.composer_auth }}
-
-        - run: composer update --no-install
-          working-directory: ${{ steps.setup-magento.outputs.path }}
-          env:
-            COMPOSER_AUTH: ${{ secrets.composer_auth }}
+        - uses: graycoreio/github-actions-magento2/require-extension@main
+          id: require-extension
+          with:
+            path: ${{ steps.setup-magento.outputs.path }}
+            extension_path: ${{ inputs.path }}
+            extra_requirements: ${{ inputs.extra_requirements }}
+            composer_auth: ${{ secrets.composer_auth }}
 
         - uses: graycoreio/github-actions-magento2/cache-magento@main
           with:
@@ -115,7 +110,7 @@ jobs:
             ## Add the testsuite
             cat > /tmp/testsuite.xml << 'EOF'
                     <testsuite name="Extension_Unit_Tests">
-                        <directory>../../../vendor/${{ steps.package.outputs.name }}/Test/Unit</directory>
+                        <directory>../../../vendor/${{ steps.require-extension.outputs.package_name }}/Test/Unit</directory>
                     </testsuite>
             EOF
             sed -i '/<testsuites>/r /tmp/testsuite.xml' dev/tests/unit/phpunit.xml.dist
@@ -148,25 +143,14 @@ jobs:
             magento_repository: ${{ matrix.repository || inputs.magento_repository }}
             composer_auth: ${{ secrets.composer_auth }}
 
-        - name: Add extension repository
-          working-directory: ${{ steps.setup-magento.outputs.path }}
-          run: composer config repositories.local path ${{ github.workspace }}/${{ inputs.path }}
+        - uses: graycoreio/github-actions-magento2/require-extension@main
+          id: require-extension
+          with:
+            path: ${{ steps.setup-magento.outputs.path }}
+            extension_path: ${{ inputs.path }}
+            extra_requirements: ${{ inputs.extra_requirements }}
+            composer_auth: ${{ secrets.composer_auth }}
 
-        - name: Get package name
-          id: package
-          run: echo "name=$(jq -r .name ${{ github.workspace }}/${{ inputs.path }}/composer.json)" >> $GITHUB_OUTPUT
-
-        - name: Require extension
-          working-directory: ${{ steps.setup-magento.outputs.path }}
-          run: composer require "${{ steps.package.outputs.name }}:@dev" --no-install
-          env:
-            COMPOSER_AUTH: ${{ secrets.composer_auth }}
-
-        - run: composer update --no-install
-          working-directory: ${{ steps.setup-magento.outputs.path }}
-          env:
-            COMPOSER_AUTH: ${{ secrets.composer_auth }}
-          
         - uses: graycoreio/github-actions-magento2/cache-magento@main
           with:
             composer_cache_key: ${{ inputs.composer_cache_key && format('{0} | {1}', inputs.composer_cache_key, matrix.magento) || matrix.magento }}
@@ -271,25 +255,14 @@ jobs:
           magento_repository: ${{ matrix.repository || inputs.magento_repository }}
           composer_auth: ${{ secrets.composer_auth }}
 
-      - name: Add extension repository
-        working-directory: ${{ steps.setup-magento.outputs.path }}
-        run: composer config repositories.local path ${{ github.workspace }}/${{ inputs.path }}
+      - uses: graycoreio/github-actions-magento2/require-extension@main
+        id: require-extension
+        with:
+          path: ${{ steps.setup-magento.outputs.path }}
+          extension_path: ${{ inputs.path }}
+          extra_requirements: ${{ inputs.extra_requirements }}
+          composer_auth: ${{ secrets.composer_auth }}
 
-      - name: Get package name
-        id: package
-        run: echo "name=$(jq -r .name ${{ github.workspace }}/${{ inputs.path }}/composer.json)" >> $GITHUB_OUTPUT
-
-      - name: Require extension
-        working-directory: ${{ steps.setup-magento.outputs.path }}
-        run: composer require "${{ steps.package.outputs.name }}:@dev" --no-install
-        env:
-          COMPOSER_AUTH: ${{ secrets.composer_auth }}
-
-      - run: composer update --no-install
-        working-directory: ${{ steps.setup-magento.outputs.path }}
-        env:
-            COMPOSER_AUTH: ${{ secrets.composer_auth }}
-            
       - uses: graycoreio/github-actions-magento2/cache-magento@main
         with:
           composer_cache_key: ${{ inputs.composer_cache_key && format('{0} | {1}', inputs.composer_cache_key, matrix.magento) || matrix.magento }}
@@ -327,7 +300,7 @@ jobs:
           ## Add the testsuite
           cat > /tmp/testsuite.xml << 'EOF'
                   <testsuite name="Extension_Integration_Tests">
-                      <directory>../../../vendor/${{ steps.package.outputs.name }}/Test/Integration</directory>
+                      <directory>../../../vendor/${{ steps.require-extension.outputs.package_name }}/Test/Integration</directory>
                   </testsuite>
           EOF
           sed -i '/<testsuites>/r /tmp/testsuite.xml' dev/tests/integration/phpunit.xml.dist

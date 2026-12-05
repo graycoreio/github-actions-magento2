@@ -13,10 +13,22 @@ See the [check-extension.yaml](../../.github/workflows/check-extension.yaml)
 | path               | The folder of the Magento store or extension that you are testing                                                                               | false    | .                           |
 | magento_repository | Where to install Magento from                                                                                                                   | false    | https://mirror.mage-os.org/ |
 | composer_cache_key | A key to version the composer cache. Can be incremented if you need to bust the cache.                                                          | false    | \_mageos                    |
+| extra_requirements | Newline-separated packages to require alongside the extension, see [Extra requirements](#extra-requirements)                                    | false    | ''                          |
 
 ### Matrix Format
 
 The Magento matrix format outlined by the [supported versions action.](https://github.com/graycoreio/github-actions-magento2/tree/main/supported-version/supported.json)
+
+### Extra requirements
+
+Use [inline aliases](https://getcomposer.org/doc/articles/aliases.md#require-inline-alias) to test against a dependency the platform pins lower:
+
+```yml
+    with:
+      matrix: ${{ needs.compute_matrix.outputs.matrix }}
+      extra_requirements: |
+        symfony/mailer:8.0.0 as 7.3.0
+```
 
 ## Configuration
 
