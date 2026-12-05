@@ -4,6 +4,8 @@ Internal action for [check-extension](../.github/workflows/check-extension.yaml)
 
 Requires an extension checkout into a Magento project through a Composer path repository. Stops before `composer install`.
 
+For most extensions this does nothing special: it's a plain path repository and `composer require <package>:@dev`. It only matters for the two cases below.
+
 ## Extensions already required by Mage-OS
 
 Mage-OS requires some Mage-OS extensions, e.g. `mage-os/module-ai-base` through Mago.
