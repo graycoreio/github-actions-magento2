@@ -34,7 +34,6 @@ jobs:
         with:
           project: ecosystem
           kind: currently-supported
-          include_services: true
 
   setup-install:
     needs: compute_matrix
