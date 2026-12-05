@@ -35,6 +35,9 @@ See the [action.yml](./action.yml)
 - `magento-open-source` (default)
 - `ecosystem` - All of the above in one matrix. Each entry has a `repository` key with the Composer repository that serves its package.
 
+> [!WARNING]
+> No single repository serves every `ecosystem` entry. Install each entry from its `repository` key. `integration.yaml` and `check-extension.yaml` take one `magento_repository` for the whole matrix (default `https://mirror.mage-os.org/`, which doesn't serve `mage-os/*` packages), so Mage-OS entries fail there.
+
 ## Service preferences
 
 When `include_services: true` (the default), each matrix entry is enriched with a `services` map. Some tiers of services (for example, search) have more than one valid implementation across the supported Magento versions:
