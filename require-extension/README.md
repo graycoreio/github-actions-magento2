@@ -2,25 +2,24 @@
 
 Internal action used by [check-extension](../.github/workflows/check-extension.yaml). Its interface may change without notice; don't call it from other repositories.
 
-It requires the extension checkout into the Magento project created by [setup-magento](../setup-magento/README.md) through a Composer path repository, and stops before `composer install`.
+## Purpose
 
-## Why it exists
+Mage-OS already requires some of the extensions Mage-OS maintains. CI for one of those extensions has to test the checkout in place of the copy Mage-OS already pulls in.
 
-Mage-OS ships some Mage-OS maintained extensions in the platform itself. For example, Mago requires `mage-os/module-ai-base:^1.0`. When CI tests `module-ai-base` from its own repository, Composer sees the checkout as `dev-<branch>`, which doesn't satisfy `^1.0`, so the project can't resolve.
-
-When the project already requires the extension, this action labels the checkout as the version the project locks. The constraint is satisfied and the checkout replaces the published package. Extensions the platform doesn't already require are added as a plain path repository.
+For example, Mage-OS requires Mago, and Mago requires `mage-os/module-ai-base:^1.0`. In `module-ai-base`'s own CI, Composer sees the checkout as `dev-<branch>`, which doesn't satisfy `^1.0`. This action labels the checkout as the version Mage-OS locks, so the constraint holds and the checkout replaces the published package.
 
 ```mermaid
-flowchart TD
-    A[setup-magento] --> B[composer update --no-install]
-    B --> C{Extension in composer.lock?}
-    C -- No --> D[Path repository as dev-branch]
-    C -- Yes --> E[Path repository labelled as the locked version]
-    D --> F[composer require extension:@dev --no-install]
-    E --> F
-    F --> G[check-extension runs composer install]
+flowchart LR
+    MO[mage-os/project-community-edition] --> MAGO[Mago]
+    MAGO -- "requires ^1.0" --> AIB{{mage-os/module-ai-base}}
+
+    subgraph without [Plain path repository]
+        C1[module-ai-base checkout<br/>dev-branch] -. "doesn't satisfy ^1.0" .-x AIB
+    end
+
+    subgraph with [require-extension]
+        C2[module-ai-base checkout<br/>labelled as locked 1.x] -- "satisfies ^1.0,<br/>replaces published package" --> AIB
+    end
 ```
 
-## Why it's internal
-
-Labelling the checkout as the locked version hides the checkout's real version from Composer. That's fine inside `check-extension`, where the goal is to test the checkout in place of the published package. Outside it, the same trick could install a checkout that doesn't satisfy what the platform needs without Composer reporting it.
+Extensions Mage-OS doesn't already require are added as a plain path repository. The action stops before `composer install`.
