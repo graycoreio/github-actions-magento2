@@ -32,7 +32,6 @@ jobs:
           with:
             kind: currently-supported
             project: ecosystem
-            include_services: true
           id: supported-version
   check-workflow:
     needs: compute_matrix
