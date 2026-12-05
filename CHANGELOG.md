@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [9.3.0](https://github.com/graycoreio/github-actions-magento2/compare/v9.2.0...v9.3.0) (2026-12-05)
+
+
+### Features
+
+* **check-extension:** install Magento from the matrix entry's repository ([#370](https://github.com/graycoreio/github-actions-magento2/issues/370)) ([218b4d0](https://github.com/graycoreio/github-actions-magento2/commit/218b4d0f86e11cde0d86e4e29f452588b762f701))
+* **check-extension:** require the extension with require-extension ([#375](https://github.com/graycoreio/github-actions-magento2/issues/375)) ([9d3ba9a](https://github.com/graycoreio/github-actions-magento2/commit/9d3ba9a26ec58dae1d6094bfed52848447cdaa76))
+* **require-extension:** add new action ([#367](https://github.com/graycoreio/github-actions-magento2/issues/367)) ([4e6997b](https://github.com/graycoreio/github-actions-magento2/commit/4e6997b2e55851f45d1982dd7e06432a730bca0e))
+* **sansec-ecomscan:** add `findings` output and tolerate known Magento failures ([#374](https://github.com/graycoreio/github-actions-magento2/issues/374)) ([435b52f](https://github.com/graycoreio/github-actions-magento2/commit/435b52f9ea792ff4e8e53c46055e6751f0f94447))
+* **supported-version:** add `ecosystem` project ([#369](https://github.com/graycoreio/github-actions-magento2/issues/369)) ([018ea1f](https://github.com/graycoreio/github-actions-magento2/commit/018ea1f450718d9d4e94e10ddf8eb01a7e0bf4e8))
+
+
+### Bug Fixes
+
+* **check-extension:** drop AMQP install settings without a RabbitMQ service ([#376](https://github.com/graycoreio/github-actions-magento2/issues/376)) ([4e2dc08](https://github.com/graycoreio/github-actions-magento2/commit/4e2dc0880a380ef151c0013f674bbc33d161064c))
+* **fix-magento-install:** ignore unpatched web-token/jwt-framework 3.x advisories ([#371](https://github.com/graycoreio/github-actions-magento2/issues/371)) ([1bbb1c7](https://github.com/graycoreio/github-actions-magento2/commit/1bbb1c79442328f1be6caa83041065cee496fcc1))
+
 ## [9.2.0](https://github.com/graycoreio/github-actions-magento2/compare/v9.1.0...v9.2.0) (2026-12-01)
 
 
