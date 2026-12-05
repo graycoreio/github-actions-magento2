@@ -7,6 +7,7 @@ on:
     - main
     paths:
     - "setup-magento/**"
+    - "fix-magento-install/**"
     - ".github/workflows/_internal-setup-magento.yaml"
     - "supported-version/**"
     - "!**/*.md"
@@ -15,6 +16,7 @@ on:
     - main
     paths:
     - "setup-magento/**"
+    - "fix-magento-install/**"
     - ".github/workflows/_internal-setup-magento.yaml"
     - "supported-version/**"
     - "!**/*.md"
