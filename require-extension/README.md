@@ -4,22 +4,16 @@ Internal action used by [check-extension](../.github/workflows/check-extension.y
 
 ## Purpose
 
-Mage-OS already requires some of the extensions Mage-OS maintains. CI for one of those extensions has to test the checkout in place of the copy Mage-OS already pulls in.
-
-For example, Mage-OS requires Mago, and Mago requires `mage-os/module-ai-base:^1.0`. In `module-ai-base`'s own CI, Composer sees the checkout as `dev-<branch>`, which doesn't satisfy `^1.0`. This action labels the checkout as the version Mage-OS locks, so the constraint holds and the checkout replaces the published package.
+Some Mage-OS maintained extensions are already in the Mage-OS dependency tree. When CI tests one of them, its checkout has to satisfy the constraint the tree already puts on it.
 
 ```mermaid
-flowchart LR
-    MO[mage-os/project-community-edition] --> MAGO[Mago]
-    MAGO -- "requires ^1.0" --> AIB{{mage-os/module-ai-base}}
-
-    subgraph without [Plain path repository]
-        C1[module-ai-base checkout<br/>dev-branch] -. "doesn't satisfy ^1.0" .-x AIB
-    end
-
-    subgraph with [require-extension]
-        C2[module-ai-base checkout<br/>labelled as locked 1.x] -- "satisfies ^1.0,<br/>replaces published package" --> AIB
-    end
+flowchart TD
+    P[mage-os/project-community-edition 4.1.0] --> PR[mage-os/product-community-edition 4.1.0]
+    PR --> MAGO[mago-assistant/magento2-mago 1.1.0]
+    MAGO -- "^1.0" --> AIB[mage-os/module-ai-base]
+    CO[module-ai-base checkout<br/>dev-branch] -. "fails ^1.0" .-> AIB
 ```
 
-Extensions Mage-OS doesn't already require are added as a plain path repository. The action stops before `composer install`.
+A plain path repository offers the checkout as `dev-<branch>`, which doesn't satisfy `^1.0`, so the project can't resolve. This action labels the checkout as the version the project locks, so the checkout satisfies the constraint and replaces the published package.
+
+Extensions not already in the tree are added as a plain path repository. The action stops before `composer install`.
