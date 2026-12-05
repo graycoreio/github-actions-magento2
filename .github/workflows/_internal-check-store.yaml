@@ -90,8 +90,8 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           # Mage-OS and Mage-OS minimal share version numbers, and artifact names cannot hold the
-          # "/" and ":" in matrix.magento. Both jobs run the same matrix, so the job index matches.
-          name: store-fixture-${{ strategy.job-index }}-${{ matrix.version }}
+          # "/" and ":" in matrix.magento, so prefix the version with the project.
+          name: store-fixture-${{ startsWith(matrix.magento, 'mage-os/project-minimal-edition') && 'mage-os-minimal' || startsWith(matrix.magento, 'mage-os/') && 'mage-os' || 'magento' }}-${{ matrix.version }}
           path: |
             ${{ steps.setup-magento.outputs.path }}
             !${{ steps.setup-magento.outputs.path }}/vendor
@@ -104,7 +104,7 @@ jobs:
       fail-fast: false
     uses: ./.github/workflows/check-store.yaml
     with:
-      store_artifact_name: store-fixture-${{ strategy.job-index }}-${{ matrix.version }}
+      store_artifact_name: store-fixture-${{ startsWith(matrix.magento, 'mage-os/project-minimal-edition') && 'mage-os-minimal' || startsWith(matrix.magento, 'mage-os/') && 'mage-os' || 'magento' }}-${{ matrix.version }}
       path: "_ghamagento/"
       composer_cache_key: ${{ matrix.magento }}
       stamp: true
