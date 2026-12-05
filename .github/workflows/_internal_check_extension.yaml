@@ -31,6 +31,7 @@ jobs:
         - uses: ./supported-version
           with:
             kind: currently-supported
+            project: ecosystem
             include_services: true
           id: supported-version
   check-workflow:
