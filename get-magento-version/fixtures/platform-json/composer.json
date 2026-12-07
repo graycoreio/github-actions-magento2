@@ -1,0 +1,10 @@
+{
+    "require": {
+        "magento/product-community-edition": "2.4.8"
+    },
+    "config": {
+        "platform": {
+            "php": "8.3.12"
+        }
+    }
+}

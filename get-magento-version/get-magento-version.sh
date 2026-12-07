@@ -23,6 +23,20 @@ case "$PROJECT" in
   *)                                  SUPPORTED_VERSION_PROJECT="" ;;
 esac
 
+PLATFORM_PHP_RAW=""
+if [ -f composer.lock ]; then
+  PLATFORM_PHP_RAW=$(jq -r '."platform-overrides".php // empty' composer.lock)
+fi
+if [ -z "$PLATFORM_PHP_RAW" ] && [ -f composer.json ]; then
+  PLATFORM_PHP_RAW=$(jq -r '.config.platform.php // empty' composer.json)
+fi
+
+PLATFORM_PHP=$(grep -oE '^[0-9]+\.[0-9]+' <<< "$PLATFORM_PHP_RAW" || true)
+if [ -n "$PLATFORM_PHP_RAW" ] && [ -z "$PLATFORM_PHP" ]; then
+  echo "::warning::Ignoring composer platform php \"$PLATFORM_PHP_RAW\": expected a major.minor version." >&2
+fi
+
 echo "version=\"$VERSION\""
 echo "project=$PROJECT"
 echo "supported_version_project=$SUPPORTED_VERSION_PROJECT"
+echo "platform_php=$PLATFORM_PHP"

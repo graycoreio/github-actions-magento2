@@ -1,0 +1,12 @@
+{
+    "packages": [
+        {
+            "name": "mage-os/product-community-edition",
+            "version": "2.2.2"
+        }
+    ],
+    "packages-dev": [],
+    "platform-overrides": {
+        "php": "8.3"
+    }
+}

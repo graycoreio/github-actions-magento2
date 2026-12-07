@@ -18,6 +18,9 @@ outputs:
   supported_version_project:
     description: 'The `project` value to pass to the supported-version action (e.g. `magento-open-source`, `mage-os`, `mage-os-minimal`). Empty when no Magento project is detected.'
     value: ${{ steps.get-magento-version.outputs.supported_version_project }}
+  platform_php:
+    description: 'The PHP version the store pins in composer, as major.minor (e.g. 8.3). Read from `platform-overrides.php` in composer.lock, falling back to `config.platform.php` in composer.json. Empty when no pin is set.'
+    value: ${{ steps.get-magento-version.outputs.platform_php }}
 
 runs:
   using: "composite"

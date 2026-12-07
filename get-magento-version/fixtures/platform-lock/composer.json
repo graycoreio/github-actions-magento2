@@ -1,0 +1,10 @@
+{
+    "require": {
+        "mage-os/product-community-edition": "2.2.2"
+    },
+    "config": {
+        "platform": {
+            "php": "8.2"
+        }
+    }
+}
