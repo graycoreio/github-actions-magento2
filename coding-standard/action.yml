@@ -78,23 +78,6 @@ runs:
       env:
         COMPOSER_AUTH: ${{ inputs.composer_auth }}
 
-    - name: Register Coding Standard
-      shell: bash
-      working-directory: ${{ inputs.path }}
-      run: |
-        if [ -d vendor/magento/magento-coding-standard ]; then
-          CODING_STANDARD_VENDOR=magento
-        elif [ -d vendor/mage-os/magento-coding-standard ]; then
-          CODING_STANDARD_VENDOR=mage-os
-        else
-          echo "No magento-coding-standard directory found under vendor/magento or vendor/mage-os."
-          echo "Trusting dealerdirect/phpcodesniffer-composer-installer to have registered installed_paths."
-          exit 0
-        fi
-        vendor/bin/phpcs --config-set installed_paths \
-          "vendor/${CODING_STANDARD_VENDOR}/magento-coding-standard,vendor/${CODING_STANDARD_VENDOR}/php-compatibility-fork"
-      if: steps.check-installed.outputs.installed != 'true'
-
     - name: Set ignore warnings flag
       shell: bash
       working-directory: ${{ inputs.path }}
