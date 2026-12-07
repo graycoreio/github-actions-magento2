@@ -27,6 +27,16 @@ OUT=$(bash "$SCRIPT" "$FIXTURES/store-lock")
 assert_eq "store lock: version"                   '"2.4.7"'                           "$(field "$OUT" version)"
 assert_eq "store lock: project"                   "magento/project-community-edition" "$(field "$OUT" project)"
 assert_eq "store lock: supported_version_project" "magento-open-source"               "$(field "$OUT" supported_version_project)"
+assert_eq "store lock: platform_php"              ""                                  "$(field "$OUT" platform_php)"
+
+OUT=$(bash "$SCRIPT" "$FIXTURES/platform-lock")
+assert_eq "platform lock: prefers composer.lock over composer.json" "8.3" "$(field "$OUT" platform_php)"
+
+OUT=$(bash "$SCRIPT" "$FIXTURES/platform-json")
+assert_eq "platform json: trims to major.minor" "8.3" "$(field "$OUT" platform_php)"
+
+OUT=$(bash "$SCRIPT" "$FIXTURES/platform-major-only" 2>/dev/null)
+assert_eq "platform major-only: ignored" "" "$(field "$OUT" platform_php)"
 
 OUT=$(bash "$SCRIPT" "$FIXTURES/store-v-prefix")
 assert_eq "store v-prefix: version" '"2.4.6"' "$(field "$OUT" version)"
@@ -60,6 +70,7 @@ OUT=$(bash "$SCRIPT" "$FIXTURES/empty")
 assert_eq "empty dir: version"                   '""' "$(field "$OUT" version)"
 assert_eq "empty dir: project"                   ""   "$(field "$OUT" project)"
 assert_eq "empty dir: supported_version_project" ""   "$(field "$OUT" supported_version_project)"
+assert_eq "empty dir: platform_php"              ""   "$(field "$OUT" platform_php)"
 
 echo ""
 echo "$PASS passed, $FAIL failed"
