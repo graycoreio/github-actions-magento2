@@ -58,11 +58,28 @@ jobs:
           kind: custom
           custom_versions: ${{ steps.get-magento-version.outputs.project }}:${{ fromJSON(steps.get-magento-version.outputs.version) }}
 
+      ## Run CI on the store's pinned `config.platform.php`
+      - name: Pin PHP to the store's composer platform
+        id: pin-php
+        env:
+          MATRIX: ${{ steps.supported-version.outputs.matrix }}
+          PHP: ${{ steps.get-magento-version.outputs.platform_php }}
+        run: |
+          if [ -n "$PHP" ]; then
+            echo "Using PHP $PHP from the store's composer platform config."
+            MATRIX=$(jq -c --arg php "$PHP" '.include |= map(
+              .php = $php
+              | if .services["php-fpm"] then .services["php-fpm"].image |= sub("[0-9]+\\.[0-9]+$"; $php) else . end
+            )' <<< "$MATRIX")
+          fi
+
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+
       - uses: graycoreio/github-actions-magento2/resolve-check-config@main
         id: resolve
         with:
           kind: store
-          matrix: ${{ steps.supported-version.outputs.matrix }}
+          matrix: ${{ steps.pin-php.outputs.matrix }}
 
   unit-test:
     runs-on: ${{ matrix.os }}
