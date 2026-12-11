@@ -223,6 +223,11 @@ jobs:
         with:
           composer_cache_key: ${{ inputs.composer_cache_key && format('{0} | {1}', inputs.composer_cache_key, matrix.magento) || matrix.magento }}
 
+      ## The extension's own requirements hit the same blocked advisories a Magento install does.
+      - uses: graycoreio/github-actions-magento2/fix-magento-install@main
+        with:
+          magento_directory: ${{ inputs.path }}
+
       - name: Composer install
         working-directory: ${{ inputs.path }}
         run: composer install
