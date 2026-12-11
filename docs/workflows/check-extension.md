@@ -6,6 +6,25 @@ It installs your extension into a fresh Magento for each Magento version you pic
 
 Checking a whole store instead? Use [MageCheck Store](./check-store.md).
 
+## Features
+
+| Feature                                  | Details                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------ |
+| Tests against several Magento versions   | [Usage with other Magento versions](#usage-with-other-magento-versions)              |
+| No Magento credentials needed            | Magento is installed from the public [Mage-OS mirror](https://mirror.mage-os.org/)   |
+| Per-check on/off switches                | [Configuration](#configuration)                                                      |
+
+## Checks
+
+| Job name              | Runs by default | Runs on             | What it does                                                                                                                                                                                                                                   |
+| --------------------- | --------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unit-test-extension` | yes             | each version        | Runs PHPUnit on `Test/Unit` with Magento's `dev/tests/unit/phpunit.xml.dist`.                                                                                                                                                                  |
+| `compile-extension`   | yes             | each version        | Runs `bin/magento setup:di:compile` with your extension installed.                                                                                                                                                                             |
+| `coding-standard`     | yes             | latest version only | Runs the [Magento Coding Standard](https://github.com/magento/magento-coding-standard). Uses your `phpcs.xml` (or `.phpcs.xml`, `phpcs.xml.dist`, `.phpcs.xml.dist`) if one exists, otherwise the whole `Magento2` ruleset.                     |
+| `phpstan`             | no              | latest version only | Runs [PHPStan](../../phpstan/README.md). Uses your [`phpstan.neon`](https://phpstan.org/config-reference) (or `phpstan.neon.dist`, `phpstan.dist.neon`) if one exists, otherwise a generated config at level 1.                                |
+| `integration_test`    | yes             | each version        | Runs PHPUnit on `Test/Integration` with Magento's integration test framework, against a real database, search engine, queue and cache. When it fails, Magento's sandbox directory is uploaded as an artifact named `sandbox-data-<version>`.   |
+| `e2e-test`            | no              | each version        | See [E2E Tests](#e2e-tests).                                                                                                                                                                                                                   |
+
 ## Usage
 
 Your extension's repository needs a committed `composer.json` with a `name`. See the [demo package](../../_test/demo-package) for a minimal extension that passes every check.
@@ -78,25 +97,6 @@ If your extension requires packages from a private composer repository, pass you
       composer_auth: ${{ secrets.COMPOSER_AUTH }}
 ```
 <!-- x-release-please-end -->
-
-## Checks
-
-| Job name              | Runs by default | Runs on             | What it does                                                                                                                                                                                                                                   |
-| --------------------- | --------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `unit-test-extension` | yes             | each version        | Runs PHPUnit on `Test/Unit` with Magento's `dev/tests/unit/phpunit.xml.dist`.                                                                                                                                                                  |
-| `compile-extension`   | yes             | each version        | Runs `bin/magento setup:di:compile` with your extension installed.                                                                                                                                                                             |
-| `coding-standard`     | yes             | latest version only | Runs the [Magento Coding Standard](https://github.com/magento/magento-coding-standard). Uses your `phpcs.xml` (or `.phpcs.xml`, `phpcs.xml.dist`, `.phpcs.xml.dist`) if one exists, otherwise the whole `Magento2` ruleset.                     |
-| `phpstan`             | no              | latest version only | Runs [PHPStan](../../phpstan/README.md). Uses your [`phpstan.neon`](https://phpstan.org/config-reference) (or `phpstan.neon.dist`, `phpstan.dist.neon`) if one exists, otherwise a generated config at level 1.                                |
-| `integration_test`    | yes             | each version        | Runs PHPUnit on `Test/Integration` with Magento's integration test framework, against a real database, search engine, queue and cache. When it fails, Magento's sandbox directory is uploaded as an artifact named `sandbox-data-<version>`.   |
-| `e2e-test`            | no              | each version        | See [E2E Tests](#e2e-tests).                                                                                                                                                                                                                   |
-
-## Features
-
-| Feature                                  | Details                                                                              |
-| ---------------------------------------- | ------------------------------------------------------------------------------------ |
-| Tests against several Magento versions   | [Usage with other Magento versions](#usage-with-other-magento-versions)              |
-| No Magento credentials needed            | Magento is installed from the public [Mage-OS mirror](https://mirror.mage-os.org/)   |
-| Per-check on/off switches                | [Configuration](#configuration)                                                      |
 
 ## Inputs
 
