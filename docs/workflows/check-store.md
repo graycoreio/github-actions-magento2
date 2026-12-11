@@ -6,6 +6,25 @@ It reads the Magento version from your store's `composer.lock` and tests the sto
 
 Checking a single extension instead? Use [MageCheck Extension](./check-extension.md).
 
+## Features
+
+| Feature                                 | Details                                                                               |
+| --------------------------------------- | ------------------------------------------------------------------------------------- |
+| Automatic system requirements           | Read from `composer.lock`, along with the matching PHP, composer and service versions |
+| Per-check on/off switches               | [Configuration](#configuration)                                                       |
+
+## Checks
+
+The first three checks only look at custom code in `app/code`. Code installed through composer is not checked.
+
+| Job name          | Runs by default | What it does                                                                                                                                                                                                                                            |
+| ----------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unit-test`       | yes             | Runs PHPUnit on `app/code/*/*/Test/Unit` with Magento's `dev/tests/unit/phpunit.xml.dist`. Passes if there are no tests.                                                                                                                                |
+| `coding-standard` | yes             | Runs the [Magento Coding Standard](https://github.com/magento/magento-coding-standard). Uses your `phpcs.xml` (or `.phpcs.xml`, `phpcs.xml.dist`, `.phpcs.xml.dist`) if one exists, otherwise the whole `Magento2` ruleset.                             |
+| `phpstan`         | no              | Runs [PHPStan](../../phpstan/README.md). Uses your [`phpstan.neon`](https://phpstan.org/config-reference) (or `phpstan.neon.dist`, `phpstan.dist.neon`) if one exists, otherwise a generated config at level 1. Skipped if `app/code` has no PHP files. |
+| `smoke-test`      | yes             | Installs your store on a fresh database, with the services (mysql, search, queue, cache, nginx, php-fpm) its Magento version supports, and checks that the home page responds with a page title. No database dump or `env.php` is needed.                     |
+| `e2e-test`        | no              | See [E2E Tests](#e2e-tests).                                                                                                                                                                                                                            |
+
 ## Usage
 
 Your store's repository needs a committed `composer.json` and `composer.lock`.
@@ -81,25 +100,6 @@ jobs:
       composer_auth: ${{ secrets.COMPOSER_AUTH }}
 ```
 <!-- x-release-please-end -->
-
-## Checks
-
-The first three checks only look at custom code in `app/code`. Code installed through composer is not checked.
-
-| Job name          | Runs by default | What it does                                                                                                                                                                                                                                            |
-| ----------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `unit-test`       | yes             | Runs PHPUnit on `app/code/*/*/Test/Unit` with Magento's `dev/tests/unit/phpunit.xml.dist`. Passes if there are no tests.                                                                                                                                |
-| `coding-standard` | yes             | Runs the [Magento Coding Standard](https://github.com/magento/magento-coding-standard). Uses your `phpcs.xml` (or `.phpcs.xml`, `phpcs.xml.dist`, `.phpcs.xml.dist`) if one exists, otherwise the whole `Magento2` ruleset.                             |
-| `phpstan`         | no              | Runs [PHPStan](../../phpstan/README.md). Uses your [`phpstan.neon`](https://phpstan.org/config-reference) (or `phpstan.neon.dist`, `phpstan.dist.neon`) if one exists, otherwise a generated config at level 1. Skipped if `app/code` has no PHP files. |
-| `smoke-test`      | yes             | Installs your store on a fresh database, with the services (mysql, search, queue, cache, nginx, php-fpm) its Magento version supports, and checks that the home page responds with a page title. No database dump or `env.php` is needed.                     |
-| `e2e-test`        | no              | See [E2E Tests](#e2e-tests).                                                                                                                                                                                                                            |
-
-## Features
-
-| Feature                                 | Details                                                                               |
-| --------------------------------------- | ------------------------------------------------------------------------------------- |
-| Automatic system requirements           | Read from `composer.lock`, along with the matching PHP, composer and service versions |
-| Per-check on/off switches               | [Configuration](#configuration)                                                       |
 
 ## Inputs
 
