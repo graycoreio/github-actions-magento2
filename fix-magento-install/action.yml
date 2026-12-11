@@ -9,7 +9,7 @@ inputs:
 runs:
   using: "composite"
   steps:
-    - uses: graycoreio/github-actions-magento2/get-magento-version@main
+    - uses: graycoreio/github-actions-magento2/get-magento-version@v9.4.0
       id: init-magento-get-magento-version
       with:
         working-directory: ${{ inputs.magento_directory }}
@@ -36,7 +36,7 @@ runs:
     # Composer 2.9+ blocks packages with security advisories. advisories.json lists the ones with no
     # patched release in the major version a Magento version requires; they are ignored for blocking only.
     - name: Check if this version of composer blocks insecure packages
-      uses: graycoreio/github-actions-magento2/semver-compare@main
+      uses: graycoreio/github-actions-magento2/semver-compare@v9.4.0
       id: is-composer-blocking-insecure
       with:
         version: 2.9
