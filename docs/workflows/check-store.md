@@ -2,9 +2,13 @@
 
 A Github Workflow that runs various kinds of quality checks for a Magento Store.
 
-It reads the Magento version from your store's committed `composer.lock`, so there are no versions to configure. This is the difference from [MageCheck Extension](./check-extension.md).
+It reads the Magento version from your store's `composer.lock` and tests the store on that version.
+
+Checking a single extension instead? Use [MageCheck Extension](./check-extension.md).
 
 ## Usage
+
+Your store's repository needs a committed `composer.json` and `composer.lock`.
 
 Create `.github/workflows/check-store.yml` in your store's repository:
 
@@ -110,7 +114,7 @@ Defined in [check-store.yaml](../../.github/workflows/check-store.yaml).
 | ------------- | ------------------------------------------------------------------ | -------- |
 | composer_auth | Your composer credentials: the contents of your `auth.json`, as-is | false    |
 
-`composer install` needs it when your store installs from `repo.magento.com` or any other private composer repository. If every package is public (e.g. Mage-OS from its public mirror), remove the `secrets:` block.
+You only need it when your store requires packages from `repo.magento.com` or another private composer repository. If every package is public (e.g. Mage-OS from its public mirror), remove the `secrets:` block.
 
 To create it, go to your repository's Settings > Secrets and variables > Actions > [New repository secret](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets), name it `COMPOSER_AUTH`, and paste the contents of your `auth.json`:
 
@@ -127,7 +131,7 @@ To create it, go to your repository's Settings > Secrets and variables > Actions
 
 ## Configuration
 
-To turn checks on or off, add an optional `.github/check-store.json` file to your store's repository. The keys under `jobs` are the job names above:
+To turn checks on or off, add an optional `.github/check-store.json` file to your store's repository. The keys under `jobs` are the job names in [Checks](#checks):
 
 ```json
 {
@@ -141,7 +145,9 @@ To turn checks on or off, add an optional `.github/check-store.json` file to you
 
 The `$schema` line gives autocompletion and inline validation in editors that support it. Every option is described in [`check-store.schema.json`](../../resolve-check-config/check-store.schema.json).
 
-The smoke test can also check the GraphQL endpoint. Leave this out on editions without GraphQL modules, like Mage-OS minimal. This goes in the same file, as does every other `jobs` snippet on this page:
+Every other `jobs` snippet on this page goes in this same file.
+
+The smoke test can also check the GraphQL endpoint. Leave this out on editions without GraphQL modules, like Mage-OS minimal:
 
 ```json
 {
