@@ -90,10 +90,6 @@ The first three checks only look at custom code in `app/code`. Code installed th
 
 | Feature                                 | Default | Details                                                                               |
 | --------------------------------------- | ------- | ------------------------------------------------------------------------------------- |
-| Unit tests w/ PHPunit                   | on      |                                                              |
-| Coding standard w/ phpcs                | on      |                                                              |
-| Static analysis w/ PHPStan              | off     |                                                              |
-| Smoke test of the installed store       | on      |                                                              |
 | Automatic system requirements           | on      | Read from `composer.lock`, along with the matching PHP, composer and service versions |
 | Per-check on/off switches               | -       | [Configuration](#configuration)                                                       |
 
