@@ -9,8 +9,10 @@
 
 </div>
 
-Opinionated Github Actions and Workflows to make building, testing, and maintaining Magento 2 Modules easier.
+GitHub Actions CI for Magento 2 stores and extensions: ready-made workflows for coding standard, PHPStan, DI compile and tests on Magento Open Source, Mage-OS and Adobe Commerce.
 
+- **Running a store?** [Use MageCheck Store](./docs/workflows/check-store.md) to check a full Magento project on every pull request.
+- **Building an extension?** [Use MageCheck Extension](./docs/workflows/check-extension.md) to test it across all supported Magento versions.
 - [README if you are new to Github Actions.](https://docs.github.com/en/actions/learn-github-actions/understanding-github-actions#the-components-of-github-actions)
 - [What is a workflow?](https://docs.github.com/en/actions/learn-github-actions/understanding-github-actions#workflows)
 - [What is an action?](https://docs.github.com/en/actions/learn-github-actions/understanding-github-actions#actions)
