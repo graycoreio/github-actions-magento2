@@ -1,0 +1,12 @@
+{
+  "name": "demo-package-e2e",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Minimal Playwright suite proving a Magento storefront is actually served.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1"
+  }
+}

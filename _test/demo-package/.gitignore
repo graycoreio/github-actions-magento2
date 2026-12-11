@@ -1,3 +1,6 @@
 vendor/
 .phpunit.result.cache
 composer.lock
+node_modules/
+playwright-report/
+test-results/
