@@ -77,16 +77,25 @@ If your extension requires packages from a private composer repository, pass you
 ```
 <!-- x-release-please-end -->
 
+## Checks Run
+
+Paths are relative to `path`. The job names are spelled exactly as shown, including the underscore in `integration_test`.
+
+| Job name              | Runs by default | Runs on             | What it does                                                                                                                                                                                                                                   |
+| --------------------- | --------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unit-test-extension` | yes             | each version        | Runs PHPUnit on `Test/Unit` with Magento's `dev/tests/unit/phpunit.xml.dist`.                                                                                                                                                                  |
+| `compile-extension`   | yes             | each version        | Runs `bin/magento setup:di:compile` with your extension installed.                                                                                                                                                                             |
+| `coding-standard`     | yes             | latest version only | Runs the [Magento Coding Standard](https://github.com/magento/magento-coding-standard). Uses your `phpcs.xml` (or `.phpcs.xml`, `phpcs.xml.dist`, `.phpcs.xml.dist`) if one exists, otherwise the whole `Magento2` ruleset.                     |
+| `phpstan`             | no              | latest version only | Runs [PHPStan](../../phpstan/README.md). Uses your [`phpstan.neon`](https://phpstan.org/config-reference) (or `phpstan.neon.dist`, `phpstan.dist.neon`) if one exists, otherwise a generated config at level 1.                                |
+| `integration_test`    | yes             | each version        | Runs PHPUnit on `Test/Integration` with Magento's integration test framework, against a real database, search engine, queue and cache. When it fails, Magento's sandbox directory is uploaded as an artifact named `sandbox-data-<version>`.   |
+| `e2e-test`            | no              | each version        | See [E2E Tests](#e2e-tests).                                                                                                                                                                                                                   |
+
+If your extension has no `Test/Unit` or `Test/Integration` folder, turn that job off.
+
 ## Features
 
 | Feature                                  | Default | Details                                                                              |
 | ---------------------------------------- | ------- | ------------------------------------------------------------------------------------ |
-| Unit tests                               | on      | [Checks Run](#checks-run)                                                            |
-| Compilation (`setup:di:compile`)         | on      | [Checks Run](#checks-run)                                                            |
-| Coding standard                          | on      | [Checks Run](#checks-run)                                                            |
-| PHPStan                                  | off     | [Checks Run](#checks-run)                                                            |
-| Integration tests                        | on      | [Checks Run](#checks-run)                                                            |
-| Playwright E2E tests                     | off     | [E2E Tests](#e2e-tests)                                                              |
 | Tests against several Magento versions   | always  | [Usage with other Magento versions](#usage-with-other-magento-versions)              |
 | No Magento credentials needed            | always  | Magento is installed from the public [Mage-OS mirror](https://mirror.mage-os.org/)   |
 | Composer caching                         | always  | [Inputs](#inputs): `composer_cache_key`, `stamp`                                     |
@@ -138,21 +147,6 @@ To create it, go to your repository's Settings > Secrets and variables > Actions
   }
 }
 ```
-
-## Checks Run
-
-Paths are relative to `path`. The job names are spelled exactly as shown, including the underscore in `integration_test`.
-
-| Job name              | Runs by default | Runs on             | What it does                                                                                                                                                                                                                                   |
-| --------------------- | --------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `unit-test-extension` | yes             | each version        | Runs PHPUnit on `Test/Unit` with Magento's `dev/tests/unit/phpunit.xml.dist`.                                                                                                                                                                  |
-| `compile-extension`   | yes             | each version        | Runs `bin/magento setup:di:compile` with your extension installed.                                                                                                                                                                             |
-| `coding-standard`     | yes             | latest version only | Runs the [Magento Coding Standard](https://github.com/magento/magento-coding-standard). Uses your `phpcs.xml` (or `.phpcs.xml`, `phpcs.xml.dist`, `.phpcs.xml.dist`) if one exists, otherwise the whole `Magento2` ruleset.                     |
-| `phpstan`             | no              | latest version only | Runs [PHPStan](../../phpstan/README.md). Uses your [`phpstan.neon`](https://phpstan.org/config-reference) (or `phpstan.neon.dist`, `phpstan.dist.neon`) if one exists, otherwise a generated config at level 1.                                |
-| `integration_test`    | yes             | each version        | Runs PHPUnit on `Test/Integration` with Magento's integration test framework, against a real database, search engine, queue and cache. When it fails, Magento's sandbox directory is uploaded as an artifact named `sandbox-data-<version>`.   |
-| `e2e-test`            | no              | each version        | See [E2E Tests](#e2e-tests).                                                                                                                                                                                                                   |
-
-If your extension has no `Test/Unit` or `Test/Integration` folder, turn that job off.
 
 ## Configuration
 
