@@ -88,10 +88,10 @@ The first three checks only look at custom code in `app/code`. Code installed th
 
 ## Features
 
-| Feature                                 | Default | Details                                                                               |
-| --------------------------------------- | ------- | ------------------------------------------------------------------------------------- |
-| Automatic system requirements           | on      | Read from `composer.lock`, along with the matching PHP, composer and service versions |
-| Per-check on/off switches               | -       | [Configuration](#configuration)                                                       |
+| Feature                                 | Details                                                                               |
+| --------------------------------------- | ------------------------------------------------------------------------------------- |
+| Automatic system requirements           | Read from `composer.lock`, along with the matching PHP, composer and service versions |
+| Per-check on/off switches               | [Configuration](#configuration)                                                       |
 
 ## Inputs
 
