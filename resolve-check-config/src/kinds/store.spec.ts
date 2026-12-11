@@ -112,6 +112,25 @@ describe('resolveStoreConfig', () => {
     expect(resolved['e2e-test'].matrix).toEqual(resolved['smoke-test'].matrix);
   });
 
+  it('leaves admin 2FA alone in e2e-test unless the caller asks', () => {
+    expect(resolveStoreConfig({ jobs: { 'e2e-test': true } }, MATRIX)['e2e-test'].disable_admin_2fa).toBe(false);
+    expect(
+      resolveStoreConfig({ jobs: { 'e2e-test': { disable_admin_2fa: true } } }, MATRIX)['e2e-test'].disable_admin_2fa,
+    ).toBe(true);
+  });
+
+  it('rejects disable_admin_2fa on a job that does not support it', () => {
+    expect(() => resolveStoreConfig({ jobs: { 'unit-test': { disable_admin_2fa: true } } }, MATRIX)).toThrow(
+      /job "unit-test" does not support "disable_admin_2fa"/
+    );
+  });
+
+  it('rejects a disable_admin_2fa that is not a boolean', () => {
+    expect(() => resolveStoreConfig({ jobs: { 'e2e-test': { disable_admin_2fa: 'yes' } } } as never, MATRIX)).toThrow(
+      /disable_admin_2fa must be a boolean/
+    );
+  });
+
   it('enables phpstan when the caller opts in', () => {
     expect(resolveStoreConfig({ jobs: { phpstan: true } }, MATRIX)['phpstan'].enabled).toBe(true);
     expect(resolveStoreConfig({ jobs: { phpstan: {} } }, MATRIX)['phpstan'].enabled).toBe(true);

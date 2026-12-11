@@ -59,6 +59,10 @@ export interface Matrix {
  * does not override it. Only jobs that declare it support the
  * `probes` config key; omit it for jobs that have no probe concept.
  *
+ * `disableAdmin2fa` is the default for the `disable_admin_2fa` config
+ * key. Only jobs that declare it support the key; omit it for jobs
+ * that never sign in to the admin.
+ *
  * `enabledByDefault` controls whether a job the caller never mentions
  * runs at all. It defaults to true; set it to false for opt-in jobs
  * whose findings would break existing callers on upgrade. Naming the
@@ -69,6 +73,7 @@ export interface JobDefaults {
   services: readonly Tier[];
   requiredServices?: readonly Tier[];
   probes?: readonly Probe[];
+  disableAdmin2fa?: boolean;
   enabledByDefault?: boolean;
 }
 
@@ -81,6 +86,7 @@ export interface ResolvedJobConfig {
   enabled: boolean;
   matrix: Matrix;
   probes?: Probe[];
+  disable_admin_2fa?: boolean;
   [key: string]: unknown;
 }
 
@@ -102,7 +108,7 @@ export interface ResolvedConfig {
  */
 export type RawJobConfig =
   | boolean
-  | { enabled?: boolean; services?: string[]; probes?: string[]; [key: string]: unknown };
+  | { enabled?: boolean; services?: string[]; probes?: string[]; disable_admin_2fa?: boolean; [key: string]: unknown };
 
 /**
  * Top-level shape of the user's JSON config file. Job toggles live
