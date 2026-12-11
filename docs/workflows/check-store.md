@@ -74,6 +74,18 @@ jobs:
 ```
 <!-- x-release-please-end -->
 
+## Checks Run
+
+The first three checks only look at custom code in `app/code`. Code installed through composer is not checked.
+
+| Job name          | Runs by default | What it does                                                                                                                                                                                                                                            |
+| ----------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unit-test`       | yes             | Runs PHPUnit on `app/code/*/*/Test/Unit` with Magento's `dev/tests/unit/phpunit.xml.dist`. Passes if there are no tests.                                                                                                                                |
+| `coding-standard` | yes             | Runs the [Magento Coding Standard](https://github.com/magento/magento-coding-standard). Uses your `phpcs.xml` (or `.phpcs.xml`, `phpcs.xml.dist`, `.phpcs.xml.dist`) if one exists, otherwise the whole `Magento2` ruleset.                             |
+| `phpstan`         | no              | Runs [PHPStan](../../phpstan/README.md). Uses your [`phpstan.neon`](https://phpstan.org/config-reference) (or `phpstan.neon.dist`, `phpstan.dist.neon`) if one exists, otherwise a generated config at level 1. Skipped if `app/code` has no PHP files. |
+| `smoke-test`      | yes             | Installs your store on a fresh database, with the services (mysql, search, queue, cache, nginx, php-fpm) its Magento version supports, and checks that the home page loads. Nothing besides the store's code needs to be committed.                     |
+| `e2e-test`        | no              | See [E2E Tests](#e2e-tests).                                                                                                                                                                                                                            |
+
 ## Features
 
 | Feature                                 | Default | Details                                                                               |
@@ -82,7 +94,6 @@ jobs:
 | Coding standard w/ phpcs                | on      |                                                              |
 | Static analysis w/ PHPStan              | off     |                                                              |
 | Smoke test of the installed store       | on      |                                                              |
-| Playwright E2E tests                    | off     | [E2E Tests](#e2e-tests)                                                               |
 | Automatic system requirements           | on      | Read from `composer.lock`, along with the matching PHP, composer and service versions |
 | Per-check on/off switches               | -       | [Configuration](#configuration)                                                       |
 
@@ -117,18 +128,6 @@ To create it, go to your repository's Settings > Secrets and variables > Actions
   }
 }
 ```
-
-## Checks Run
-
-The first three checks only look at custom code in `app/code`. Code installed through composer is not checked.
-
-| Job name          | Runs by default | What it does                                                                                                                                                                                                                                            |
-| ----------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `unit-test`       | yes             | Runs PHPUnit on `app/code/*/*/Test/Unit` with Magento's `dev/tests/unit/phpunit.xml.dist`. Passes if there are no tests.                                                                                                                                |
-| `coding-standard` | yes             | Runs the [Magento Coding Standard](https://github.com/magento/magento-coding-standard). Uses your `phpcs.xml` (or `.phpcs.xml`, `phpcs.xml.dist`, `.phpcs.xml.dist`) if one exists, otherwise the whole `Magento2` ruleset.                             |
-| `phpstan`         | no              | Runs [PHPStan](../../phpstan/README.md). Uses your [`phpstan.neon`](https://phpstan.org/config-reference) (or `phpstan.neon.dist`, `phpstan.dist.neon`) if one exists, otherwise a generated config at level 1. Skipped if `app/code` has no PHP files. |
-| `smoke-test`      | yes             | Installs your store on a fresh database, with the services (mysql, search, queue, cache, nginx, php-fpm) its Magento version supports, and checks that the home page loads. Nothing besides the store's code needs to be committed.                     |
-| `e2e-test`        | no              | See [E2E Tests](#e2e-tests).                                                                                                                                                                                                                            |
 
 ## Configuration
 
