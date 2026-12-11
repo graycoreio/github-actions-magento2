@@ -77,7 +77,7 @@ If your extension requires packages from a private composer repository, pass you
 ```
 <!-- x-release-please-end -->
 
-## Checks Run
+## Checks
 
 Paths are relative to `path`. The job names are spelled exactly as shown, including the underscore in `integration_test`.
 
