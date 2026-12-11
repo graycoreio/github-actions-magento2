@@ -96,7 +96,6 @@ If your extension requires packages from a private composer repository, pass you
 | No Magento credentials needed            | Magento is installed from the public [Mage-OS mirror](https://mirror.mage-os.org/)   |
 | Composer caching                         | [Inputs](#inputs): `composer_cache_key`, `stamp`                                     |
 | Per-check on/off switches                | [Configuration](#configuration)                                                      |
-| One status to require for merging        | `Check Extension Success` passes only if every check that ran passed                 |
 
 ## Inputs
 
