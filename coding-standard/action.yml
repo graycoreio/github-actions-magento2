@@ -73,7 +73,19 @@ runs:
     - name: Install Coding Standard
       shell: bash
       working-directory: ${{ inputs.path }}
-      run: composer require "magento/magento-coding-standard:${{ inputs.version || '*' }}" "magento/php-compatibility-fork"
+      run: |
+        ## phpcs only reads source files, so the package's runtime requirements are left out:
+        ## resolving them is slow and fails whenever one of them has an unpatched advisory.
+        ## Its autoload goes too, or registration.php would run without magento/framework.
+        if [ -f composer.json ]; then
+          jq 'del(.require, .autoload, ."autoload-dev")' composer.json > composer.coding-standard.json
+        else
+          echo '{}' > composer.coding-standard.json
+        fi
+
+        COMPOSER=composer.coding-standard.json composer require "magento/magento-coding-standard:${{ inputs.version || '*' }}" "magento/php-compatibility-fork"
+
+        rm -f composer.coding-standard.json composer.coding-standard.lock
       if: steps.check-installed.outputs.installed != 'true'
       env:
         COMPOSER_AUTH: ${{ inputs.composer_auth }}
