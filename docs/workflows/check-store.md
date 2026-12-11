@@ -118,7 +118,7 @@ Defined in [check-store.yaml](../../.github/workflows/check-store.yaml).
 | ------------- | ------------------------------------------------------------------ | -------- |
 | composer_auth | Your composer credentials: the contents of your `auth.json`, as-is | false    |
 
-You only need it when your store requires packages from `repo.magento.com` or another private composer repository. If every package is public (e.g. Mage-OS from its public mirror), remove the `secrets:` block.
+You only need it when your store requires packages from `repo.magento.com` or another private composer repository.
 
 To create it, go to your repository's Settings > Secrets and variables > Actions > [New repository secret](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets), name it `COMPOSER_AUTH`, and paste the contents of your `auth.json`. For `repo.magento.com` the keys are your [Adobe authentication keys](https://experienceleague.adobe.com/en/docs/commerce-operations/installation-guide/prerequisites/authentication-keys):
 
@@ -149,7 +149,7 @@ To turn checks on or off, add an optional `.github/check-store.json` file to you
 
 The `$schema` line gives autocompletion and inline validation in editors that support it. Every option is described in [`check-store.schema.json`](../../resolve-check-config/check-store.schema.json).
 
-Every other `jobs` snippet on this page adds its keys to the `jobs` object of this same file, which stays at the root of the repository.
+Every other `jobs` snippet on this page adds its keys to the `jobs` object of this same file. It stays in the repository's `.github/` folder, even when `path` is set.
 
 `probes` lists what the smoke test requests, by default only the home page (`page`). Add `graphql` to also query the GraphQL endpoint. Leave it out on editions without GraphQL modules, like Mage-OS minimal:
 
@@ -180,6 +180,8 @@ Files your store needs, in its root folder:
 - `dev/tests/e2e/playwright.config.ts` ([example](../../_test/demo-package/Test/e2e/playwright.config.ts))
 - your tests, under `dev/tests/e2e` ([example](../../_test/demo-package/Test/e2e/storefront/hello-magento.spec.ts)). The example config only picks up specs in a `storefront/` folder.
 
+The job runs `npm ci`, installs Playwright's Chromium, and runs `npx playwright test --config dev/tests/e2e`.
+
 What the job changes on the installed store:
 
 - The admin captcha and admin secret URL keys are disabled so tests can sign in.
@@ -192,8 +194,6 @@ What the job changes on the installed store:
   }
 }
 ```
-
-The job runs `npm ci`, installs Playwright's Chromium, and runs `npx playwright test --config dev/tests/e2e`.
 
 ### E2E - Test data
 
@@ -221,7 +221,7 @@ The job sets these for you. Read them in your Playwright config and tests.
 
 ### E2E - Outputs
 
-Uploaded whether the tests pass or fail, as an artifact named `e2e-test-<magento version>-<n>` (`<n>` is the job's number), downloadable from the workflow run's page for 3 days:
+Uploaded whether the tests pass or fail, as an artifact named `e2e-test-<magento version>-<n>`, downloadable from the workflow run's page for 3 days:
 
 - `playwright-report/`: the Playwright HTML report
 - `test-results/`: traces, screenshots and videos of failed tests
