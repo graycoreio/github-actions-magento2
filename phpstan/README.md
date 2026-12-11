@@ -19,6 +19,7 @@ Integration and API tests are excluded when `working-directory` has no `dev/test
 
 The caller is responsible for checking out the repository, setting up PHP, and installing dependencies before calling this action.
 
+<!-- x-release-please-start-version -->
 ```yml
 name: PHPStan
 
@@ -44,9 +45,10 @@ jobs:
 
     - run: composer install
 
-    - uses: graycoreio/github-actions-magento2/phpstan@v9.4.0 # x-release-please-version
+    - uses: graycoreio/github-actions-magento2/phpstan@v9.4.0
       with:
         path: app/code # Optional, defaults to .
         level: 2 # Optional, defaults to 1.
         error_format: github # Optional, emits workflow annotations instead of a table.
 ```
+<!-- x-release-please-end -->

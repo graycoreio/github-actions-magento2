@@ -21,6 +21,7 @@ Reference the published JSON Schema from your config's `$schema` key for autocom
 
 ## Usage
 
+<!-- x-release-please-start-version -->
 ```yml
 jobs:
   compute_matrix:
@@ -28,12 +29,12 @@ jobs:
     outputs:
       resolved: ${{ steps.resolve.outputs.resolved }}
     steps:
-      - uses: graycoreio/github-actions-magento2/supported-version@v9.4.0 # x-release-please-version
+      - uses: graycoreio/github-actions-magento2/supported-version@v9.4.0
         id: supported-version
         with:
           kind: currently-supported
 
-      - uses: graycoreio/github-actions-magento2/resolve-check-config@v9.4.0 # x-release-please-version
+      - uses: graycoreio/github-actions-magento2/resolve-check-config@v9.4.0
         id: resolve
         with:
           kind: store
@@ -49,6 +50,7 @@ jobs:
     steps:
       - run: echo "running with ${{ toJSON(matrix.services) }}"
 ```
+<!-- x-release-please-end -->
 
 Example `.github/check-store.json` for opting out of a specific job:
 

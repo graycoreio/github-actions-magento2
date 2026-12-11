@@ -32,22 +32,25 @@ The `composer.lock` hash is derived from `working-directory/composer.lock` using
 
 ### Extension (download cache only)
 
+<!-- x-release-please-start-version -->
 ```yml
-- uses: graycoreio/github-actions-magento2/cache-magento@v9.4.0 # x-release-please-version
+- uses: graycoreio/github-actions-magento2/cache-magento@v9.4.0
   with:
     composer_cache_key: ${{ inputs.composer_cache_key }}
 ```
+<!-- x-release-please-end -->
 
 ### Extension or store (download + vendor stamp cache)
 
+<!-- x-release-please-start-version -->
 ```yml
-- uses: graycoreio/github-actions-magento2/setup-magento@v9.4.0 # x-release-please-version
+- uses: graycoreio/github-actions-magento2/setup-magento@v9.4.0
   id: setup-magento
   with:
     mode: extension # or store
     # ...
 
-- uses: graycoreio/github-actions-magento2/cache-magento@v9.4.0 # x-release-please-version
+- uses: graycoreio/github-actions-magento2/cache-magento@v9.4.0
   with:
     composer_cache_key: ${{ inputs.composer_cache_key }}
     working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -56,6 +59,7 @@ The `composer.lock` hash is derived from `working-directory/composer.lock` using
 - run: composer install
   working-directory: ${{ steps.setup-magento.outputs.path }}
 ```
+<!-- x-release-please-end -->
 
 ### Stamp Mode
 
@@ -68,10 +72,12 @@ As such, use `stamp: true` when `composer.lock` is stable across most runs — a
 > [!WARNING]
 > **Dependabot / Renovate:** Each time a Dependabot or Renovate PR is merged, the remaining open PRs rebase and each produces a new `composer.lock`. This cascades into a large number of unique cache entries, inflating storage costs without delivering proportional compute savings — because automated PRs are not waiting on fast feedback. The fix is to disable stamp caching for automated dependency PRs entirely:
 >
+> <!-- x-release-please-start-version -->
 > ```yml
-> - uses: graycoreio/github-actions-magento2/cache-magento@v9.4.0 # x-release-please-version
+> - uses: graycoreio/github-actions-magento2/cache-magento@v9.4.0
 >   with:
 >     stamp: ${{ github.actor != 'dependabot[bot]' }}
 > ```
+> <!-- x-release-please-end -->
 >
 > If you use Renovate, check its bot account name and adjust the condition accordingly. Dependabot PRs will pay full `composer install` time on every run, which is acceptable — nobody is waiting on them.

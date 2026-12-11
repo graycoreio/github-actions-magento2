@@ -74,6 +74,7 @@ jobs:
 
 Use `mode: store` when your repository is a complete Magento project.
 
+<!-- x-release-please-start-version -->
 ```yml
 name: Test Store
 
@@ -89,7 +90,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v9.4.0 # x-release-please-version
+      - uses: graycoreio/github-actions-magento2/setup-magento@v9.4.0
         id: setup-magento
         with:
           php-version: "8.3"
@@ -102,6 +103,7 @@ jobs:
         env:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
 ```
+<!-- x-release-please-end -->
 
 ## Notes
 

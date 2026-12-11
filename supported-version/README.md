@@ -73,16 +73,19 @@ with:
 
 ### Example
 
+<!-- x-release-please-start-version -->
 ```yml
-- uses: graycoreio/github-actions-magento2/supported-version@v9.4.0 # x-release-please-version
+- uses: graycoreio/github-actions-magento2/supported-version@v9.4.0
   id: supported-version
   with:
     kind: currently-supported
     service_preferences: opensearch,valkey
 ```
+<!-- x-release-please-end -->
 
 ## Usage
 
+<!-- x-release-please-start-version -->
 ```yml
 name: Use Supported Versions
 
@@ -100,7 +103,8 @@ jobs:
     outputs:
       matrix: ${{ steps.supported-version.outputs.matrix }}
     steps:
-      - uses: graycoreio/github-actions-magento2/supported-version@v9.4.0 # x-release-please-version
+      - uses: graycoreio/github-actions-magento2/supported-version@v9.4.0
         id: supported-version
       - run: echo ${{ steps.supported-version.outputs.matrix }}
 ```
+<!-- x-release-please-end -->

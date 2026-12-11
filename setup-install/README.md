@@ -20,6 +20,7 @@ A GitHub Action that runs `bin/magento setup:install` using the services configu
 
 This action is designed to work with [`supported-version`](../supported-version/README.md) (with `include_services: true`) and [`setup-magento`](../setup-magento/README.md).
 
+<!-- x-release-please-start-version -->
 ```yml
 name: Install Test
 
@@ -36,7 +37,7 @@ jobs:
       matrix: ${{ steps.supported-version.outputs.matrix }}
     steps:
       - uses: actions/checkout@v6
-      - uses: graycoreio/github-actions-magento2/supported-version@v9.4.0 # x-release-please-version
+      - uses: graycoreio/github-actions-magento2/supported-version@v9.4.0
         id: supported-version
         with:
           include_services: "true"
@@ -51,7 +52,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v9.4.0 # x-release-please-version
+      - uses: graycoreio/github-actions-magento2/setup-magento@v9.4.0
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
@@ -64,8 +65,9 @@ jobs:
         env:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
 
-      - uses: graycoreio/github-actions-magento2/setup-install@v9.4.0 # x-release-please-version
+      - uses: graycoreio/github-actions-magento2/setup-install@v9.4.0
         with:
           services: ${{ toJSON(matrix.services) }}
           path: ${{ steps.setup-magento.outputs.path }}
 ```
+<!-- x-release-please-end -->

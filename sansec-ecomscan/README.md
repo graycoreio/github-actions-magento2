@@ -12,6 +12,7 @@ The caller is responsible for checking out the repository before calling this ac
 
 The `path` input should point to the root of the Magento installation — the directory that contains `app/`, `vendor/`, etc. It defaults to `.` (the current working directory).
 
+<!-- x-release-please-start-version -->
 ```yml
 name: Sansec eComscan Security Scan
 
@@ -28,7 +29,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: graycoreio/github-actions-magento2/sansec-ecomscan@v9.4.0 # x-release-please-version
+      - uses: graycoreio/github-actions-magento2/sansec-ecomscan@v9.4.0
         with:
           license: ${{ secrets.SANSEC_LICENSE_KEY }}
 ```
+<!-- x-release-please-end -->
