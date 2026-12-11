@@ -32,7 +32,11 @@ jobs:
 ```
 <!-- x-release-please-end -->
 
+`COMPOSER_AUTH` is a secret you create, see [Secrets](#secrets). Remove the `secrets:` block if every package your store installs is public.
+
 Results show up in the checks of each pull request and in the repository's Actions tab.
+
+If the coding standard fails on code you already have, add a `phpcs.xml` that fits your store or turn the check off, see [Configuration](#configuration).
 
 ### Usage with inputs
 
@@ -87,7 +91,7 @@ The first three checks only look at custom code in `app/code`. Code installed th
 | `unit-test`       | yes             | Runs PHPUnit on `app/code/*/*/Test/Unit` with Magento's `dev/tests/unit/phpunit.xml.dist`. Passes if there are no tests.                                                                                                                                |
 | `coding-standard` | yes             | Runs the [Magento Coding Standard](https://github.com/magento/magento-coding-standard). Uses your `phpcs.xml` (or `.phpcs.xml`, `phpcs.xml.dist`, `.phpcs.xml.dist`) if one exists, otherwise the whole `Magento2` ruleset.                             |
 | `phpstan`         | no              | Runs [PHPStan](../../phpstan/README.md). Uses your [`phpstan.neon`](https://phpstan.org/config-reference) (or `phpstan.neon.dist`, `phpstan.dist.neon`) if one exists, otherwise a generated config at level 1. Skipped if `app/code` has no PHP files. |
-| `smoke-test`      | yes             | Installs your store on a fresh database, with the services (mysql, search, queue, cache, nginx, php-fpm) its Magento version supports, and checks that the home page loads. Nothing besides the store's code needs to be committed.                     |
+| `smoke-test`      | yes             | Installs your store on a fresh database, with the services (mysql, search, queue, cache, nginx, php-fpm) its Magento version supports, and checks that the home page responds with a page title. No database dump or `env.php` is needed.                     |
 | `e2e-test`        | no              | See [E2E Tests](#e2e-tests).                                                                                                                                                                                                                            |
 
 ## Features
@@ -116,7 +120,7 @@ Defined in [check-store.yaml](../../.github/workflows/check-store.yaml).
 
 You only need it when your store requires packages from `repo.magento.com` or another private composer repository. If every package is public (e.g. Mage-OS from its public mirror), remove the `secrets:` block.
 
-To create it, go to your repository's Settings > Secrets and variables > Actions > [New repository secret](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets), name it `COMPOSER_AUTH`, and paste the contents of your `auth.json`:
+To create it, go to your repository's Settings > Secrets and variables > Actions > [New repository secret](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets), name it `COMPOSER_AUTH`, and paste the contents of your `auth.json`. For `repo.magento.com` the keys are your [Adobe authentication keys](https://experienceleague.adobe.com/en/docs/commerce-operations/installation-guide/prerequisites/authentication-keys):
 
 ```json
 {
@@ -145,9 +149,9 @@ To turn checks on or off, add an optional `.github/check-store.json` file to you
 
 The `$schema` line gives autocompletion and inline validation in editors that support it. Every option is described in [`check-store.schema.json`](../../resolve-check-config/check-store.schema.json).
 
-Every other `jobs` snippet on this page goes in this same file.
+Every other `jobs` snippet on this page adds its keys to the `jobs` object of this same file, which stays at the root of the repository.
 
-The smoke test can also check the GraphQL endpoint. Leave this out on editions without GraphQL modules, like Mage-OS minimal:
+`probes` lists what the smoke test requests, by default only the home page (`page`). Add `graphql` to also query the GraphQL endpoint. Leave it out on editions without GraphQL modules, like Mage-OS minimal:
 
 ```json
 {
@@ -189,6 +193,8 @@ What the job changes on the installed store:
 }
 ```
 
+The job runs `npm ci`, installs Playwright's Chromium, and runs `npx playwright test --config dev/tests/e2e`.
+
 ### E2E - Test data
 
 A fresh install has no products, categories or customers. To get some, add a fixture profile at `dev/tests/e2e/fixtures/profile.xml`. When the file exists, the job runs this before the tests:
@@ -215,7 +221,7 @@ The job sets these for you. Read them in your Playwright config and tests.
 
 ### E2E - Outputs
 
-Uploaded as an artifact named `e2e-test-<magento version>-<n>`, downloadable from the workflow run's page for 3 days:
+Uploaded whether the tests pass or fail, as an artifact named `e2e-test-<magento version>-<n>` (`<n>` is the job's number), downloadable from the workflow run's page for 3 days:
 
 - `playwright-report/`: the Playwright HTML report
 - `test-results/`: traces, screenshots and videos of failed tests
