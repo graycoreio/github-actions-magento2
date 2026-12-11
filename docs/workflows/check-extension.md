@@ -90,8 +90,6 @@ Paths are relative to `path`. The job names are spelled exactly as shown, includ
 | `integration_test`    | yes             | each version        | Runs PHPUnit on `Test/Integration` with Magento's integration test framework, against a real database, search engine, queue and cache. When it fails, Magento's sandbox directory is uploaded as an artifact named `sandbox-data-<version>`.   |
 | `e2e-test`            | no              | each version        | See [E2E Tests](#e2e-tests).                                                                                                                                                                                                                   |
 
-If your extension has no `Test/Unit` or `Test/Integration` folder, turn that job off.
-
 ## Features
 
 | Feature                                  | Default | Details                                                                              |
