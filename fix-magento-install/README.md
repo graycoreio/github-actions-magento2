@@ -16,6 +16,7 @@ See the [action.yml](./action.yml)
 
 ## Usage
 
+<!-- x-release-please-start-version -->
 ```yml
 name: Fix Magento Install
 
@@ -32,7 +33,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v6
-    - uses: graycoreio/github-actions-magento2/fix-magento-install@v9.4.0 # x-release-please-version
+    - uses: graycoreio/github-actions-magento2/fix-magento-install@v9.4.0
       with:
         magento_directory: path/to/magento
 ```
+<!-- x-release-please-end -->

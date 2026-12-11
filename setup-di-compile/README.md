@@ -12,6 +12,7 @@ The caller is responsible for checkout, PHP/composer setup, and `composer instal
 
 ## Usage
 
+<!-- x-release-please-start-version -->
 ```yml
 name: DI Compile
 
@@ -28,7 +29,7 @@ jobs:
       matrix: ${{ steps.supported-version.outputs.matrix }}
     steps:
       - uses: actions/checkout@v6
-      - uses: graycoreio/github-actions-magento2/supported-version@v9.4.0 # x-release-please-version
+      - uses: graycoreio/github-actions-magento2/supported-version@v9.4.0
         id: supported-version
 
   compile:
@@ -40,19 +41,20 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v9.4.0 # x-release-please-version
+      - uses: graycoreio/github-actions-magento2/setup-magento@v9.4.0
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
           tools: composer:v${{ matrix.composer }}
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@v9.4.0 # x-release-please-version
+      - uses: graycoreio/github-actions-magento2/cache-magento@v9.4.0
 
       - run: composer install
         env:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
 
-      - uses: graycoreio/github-actions-magento2/setup-di-compile@v9.4.0 # x-release-please-version
+      - uses: graycoreio/github-actions-magento2/setup-di-compile@v9.4.0
         with:
           path: ${{ steps.setup-magento.outputs.path }}
 ```
+<!-- x-release-please-end -->
