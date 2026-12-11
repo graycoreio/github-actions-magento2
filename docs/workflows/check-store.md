@@ -146,7 +146,7 @@ To turn checks on or off, add an optional `.github/check-store.json` file to you
 
 The `$schema` line gives autocompletion and inline validation in editors that support it. Every option is described in [`check-store.schema.json`](../../resolve-check-config/check-store.schema.json).
 
-The smoke test can also check the GraphQL endpoint. Leave this out on editions without GraphQL modules, like Mage-OS minimal. This goes in the same file, as does every other snippet on this page:
+The smoke test can also check the GraphQL endpoint. Leave this out on editions without GraphQL modules, like Mage-OS minimal. This goes in the same file, as does every other `jobs` snippet on this page:
 
 ```json
 {
@@ -178,7 +178,7 @@ Files your store needs, relative to `path`:
 What the job changes on the installed store:
 
 - The admin captcha and admin secret URL keys are disabled so tests can sign in.
-- Admin 2FA stays on unless you turn it off:
+- Admin 2FA stays on unless you turn it off. This form also turns the job on, so it replaces `"e2e-test": true`:
 
 ```json
 {
