@@ -19,6 +19,7 @@ describe('EXTENSION_JOBS', () => {
     expect(Object.keys(EXTENSION_JOBS).sort()).toEqual([
       'coding-standard',
       'compile-extension',
+      'e2e-test',
       'integration_test',
       'phpstan',
       'unit-test-extension',
@@ -46,8 +47,9 @@ describe('EXTENSION_JOBS', () => {
     }
   });
 
-  it('declares phpstan as the only opt-in job', () => {
+  it('declares phpstan and e2e-test as the opt-in jobs', () => {
     expect(EXTENSION_JOBS['phpstan'].enabledByDefault).toBe(false);
+    expect(EXTENSION_JOBS['e2e-test'].enabledByDefault).toBe(false);
     for (const name of ['unit-test-extension', 'compile-extension', 'coding-standard', 'integration_test']) {
       expect(EXTENSION_JOBS[name].enabledByDefault).toBeUndefined();
     }
@@ -60,6 +62,7 @@ describe('resolveExtensionConfig', () => {
     expect(Object.keys(resolved).sort()).toEqual([
       'coding-standard',
       'compile-extension',
+      'e2e-test',
       'integration_test',
       'phpstan',
       'unit-test-extension',
@@ -77,6 +80,23 @@ describe('resolveExtensionConfig', () => {
     const resolved = resolveExtensionConfig({}, MATRIX);
     expect(resolved['phpstan'].enabled).toBe(false);
     expect(resolved['coding-standard'].enabled).toBe(true);
+  });
+
+  it('leaves e2e-test disabled until the caller opts in', () => {
+    expect(resolveExtensionConfig({}, MATRIX)['e2e-test'].enabled).toBe(false);
+    expect(resolveExtensionConfig({ jobs: { 'e2e-test': true } }, MATRIX)['e2e-test'].enabled).toBe(true);
+  });
+
+  it('e2e-test includes the web tier on top of the integration_test services', () => {
+    const resolved = resolveExtensionConfig({}, MATRIX);
+    expect(Object.keys(resolved['e2e-test'].matrix.include[0].services!).sort()).toEqual([
+      'mysql',
+      'nginx',
+      'opensearch',
+      'php-fpm',
+      'rabbitmq',
+      'valkey',
+    ]);
   });
 
   it('enables phpstan when the caller opts in', () => {

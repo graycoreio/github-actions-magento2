@@ -17,6 +17,11 @@ export const EXTENSION_JOBS: Record<string, JobDefaults> = {
     services: [],
     requiredServices: ['db', 'search', 'queue', 'cache'],
   },
+  'e2e-test': {
+    services: [],
+    requiredServices: ['db', 'search', 'queue', 'cache', 'web'],
+    enabledByDefault: false,
+  },
 };
 
 export const KNOWN_JOBS_EXTENSION: readonly string[] = Object.keys(EXTENSION_JOBS);
