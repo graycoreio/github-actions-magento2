@@ -2,11 +2,13 @@
 
 A Github Workflow that runs various kinds of quality checks for a Magento Extension.
 
-It installs your extension into a fresh Magento for each Magento version in your matrix and tests it there.
+It installs your extension into a fresh Magento for each Magento version you pick and tests it there.
+
+Checking a whole store instead? Use [MageCheck Store](./check-store.md).
 
 ## Usage
 
-Your extension's repository needs a `composer.json` with a `name`. See the [demo package](../../_test/demo-package) for a minimal extension that passes every check.
+Your extension's repository needs a committed `composer.json` with a `name`. See the [demo package](../../_test/demo-package) for a minimal extension that passes every check.
 
 Create `.github/workflows/check-extension.yml` in your extension's repository:
 
@@ -94,7 +96,6 @@ If your extension requires packages from a private composer repository, pass you
 | ---------------------------------------- | ------------------------------------------------------------------------------------ |
 | Tests against several Magento versions   | [Usage with other Magento versions](#usage-with-other-magento-versions)              |
 | No Magento credentials needed            | Magento is installed from the public [Mage-OS mirror](https://mirror.mage-os.org/)   |
-| Composer caching                         | [Inputs](#inputs): `composer_cache_key`, `stamp`                                     |
 | Per-check on/off switches                | [Configuration](#configuration)                                                      |
 
 ## Inputs
@@ -124,11 +125,11 @@ Most extensions do not need this. Use it with composer's [inline aliases](https:
 
 ## Secrets
 
-| Secret        | Description                                                         | Required |
-| ------------- | ------------------------------------------------------------------- | -------- |
-| composer_auth | Your composer credentials: the contents of your `auth.json`, as-is  | false    |
+| Secret        | Description                                                        | Required |
+| ------------- | ------------------------------------------------------------------ | -------- |
+| composer_auth | Your composer credentials: the contents of your `auth.json`, as-is | false    |
 
-You only need it when your extension requires packages from a private composer repository, or when you point `magento_repository` at `repo.magento.com`.
+You only need it when your extension requires packages from `repo.magento.com` or another private composer repository, or when you point `magento_repository` at one.
 
 To create it, go to your repository's Settings > Secrets and variables > Actions > [New repository secret](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets), name it `COMPOSER_AUTH`, and paste the contents of your `auth.json`:
 
@@ -145,7 +146,7 @@ To create it, go to your repository's Settings > Secrets and variables > Actions
 
 ## Configuration
 
-To turn checks on or off, add an optional `.github/check-extension.json` file to your extension's repository. The keys under `jobs` are the job names above:
+To turn checks on or off, add an optional `.github/check-extension.json` file to your extension's repository. The keys under `jobs` are the job names in [Checks](#checks):
 
 ```json
 {
@@ -159,9 +160,11 @@ To turn checks on or off, add an optional `.github/check-extension.json` file to
 
 The `$schema` line gives autocompletion and inline validation in editors that support it. Every option is described in [`check-extension.schema.json`](../../resolve-check-config/check-extension.schema.json).
 
+Every other `jobs` snippet on this page goes in this same file.
+
 ## E2E Tests
 
-Opt-in. The job installs Magento with your extension, serves it at `http://localhost/` and runs your [Playwright](https://playwright.dev/) suite against it. This goes in the same `.github/check-extension.json`, as does every other `jobs` snippet on this page:
+Opt-in. The job installs Magento with your extension, serves it at `http://localhost/` and runs your [Playwright](https://playwright.dev/) suite against it.
 
 ```json
 {
@@ -208,16 +211,16 @@ Without the file, nothing is generated.
 
 The job sets these for you. Read them in your Playwright config and tests.
 
-| Variable                  | Value               | Description                              |
-| ------------------------- | ------------------- | ---------------------------------------- |
-| `PLAYWRIGHT_BASE_URL`     | `http://localhost/` | Where the store is served                |
-| `MAGENTO_ADMIN_USER`      | `admin`             | Admin username                           |
-| `MAGENTO_ADMIN_PASSWORD`  | `admin123`          | Admin password                           |
-| `MAGENTO_ADMIN_FRONTNAME` | `admin`             | Admin URL path, e.g. `/admin`            |
+| Variable                  | Value               | Description                   |
+| ------------------------- | ------------------- | ----------------------------- |
+| `PLAYWRIGHT_BASE_URL`     | `http://localhost/` | Where the store is served     |
+| `MAGENTO_ADMIN_USER`      | `admin`             | Admin username                |
+| `MAGENTO_ADMIN_PASSWORD`  | `admin123`          | Admin password                |
+| `MAGENTO_ADMIN_FRONTNAME` | `admin`             | Admin URL path, e.g. `/admin` |
 
 ### E2E - Outputs
 
-Uploaded as an artifact named `e2e-test-<magento version>-<n>`, one per Magento version, downloadable from the workflow run's page for 3 days:
+Uploaded as an artifact named `e2e-test-<magento version>-<n>`, one per Magento version tested, downloadable from the workflow run's page for 3 days:
 
 - `playwright-report/`: the Playwright HTML report
 - `test-results/`: traces, screenshots and videos of failed tests
