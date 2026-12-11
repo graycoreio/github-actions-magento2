@@ -146,7 +146,7 @@ To create it, go to your repository's Settings > Secrets and variables > Actions
 
 ## Configuration
 
-To turn checks on or off, add an optional `.github/check-extension.json` file to your extension's repository. The keys under `jobs` are the job names in [Checks](#checks):
+To turn checks on or off, add an optional `.github/check-extension.json` file to your extension's repository. The keys under `jobs` are the job names in [Checks](#checks). For example, for an extension with no tests yet that wants PHPStan:
 
 ```json
 {
@@ -161,7 +161,7 @@ To turn checks on or off, add an optional `.github/check-extension.json` file to
 
 The `$schema` line gives autocompletion and inline validation in editors that support it. Every option is described in [`check-extension.schema.json`](../../resolve-check-config/check-extension.schema.json).
 
-Every other `jobs` snippet on this page adds its keys to the `jobs` object of this same file, which stays at the root of the repository.
+Every other `jobs` snippet on this page adds its keys to the `jobs` object of this same file. It stays in the repository's `.github/` folder, even when `path` is set.
 
 ## E2E Tests
 
@@ -182,6 +182,8 @@ Files your extension needs, in its root folder:
 - `Test/e2e/playwright.config.ts` ([example](../../_test/demo-package/Test/e2e/playwright.config.ts))
 - your tests, under `Test/e2e` ([example](../../_test/demo-package/Test/e2e/storefront/hello-magento.spec.ts)). The example config only picks up specs in a `storefront/` folder.
 
+The job runs `npm ci`, installs Playwright's Chromium, and runs `npx playwright test --config Test/e2e`.
+
 What the job changes on the installed store:
 
 - The admin captcha and admin secret URL keys are disabled so tests can sign in.
@@ -194,8 +196,6 @@ What the job changes on the installed store:
   }
 }
 ```
-
-The job runs `npm ci`, installs Playwright's Chromium, and runs `npx playwright test --config Test/e2e`.
 
 ### E2E - Test data
 
@@ -223,7 +223,7 @@ The job sets these for you. Read them in your Playwright config and tests.
 
 ### E2E - Outputs
 
-Uploaded whether the tests pass or fail, as an artifact named `e2e-test-<magento version>-<n>` (`<n>` is the job's number), one per Magento version tested, downloadable from the workflow run's page for 3 days:
+Uploaded whether the tests pass or fail, as an artifact named `e2e-test-<magento version>-<n>`, one per Magento version tested, downloadable from the workflow run's page for 3 days:
 
 - `playwright-report/`: the Playwright HTML report
 - `test-results/`: traces, screenshots and videos of failed tests
