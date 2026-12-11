@@ -1,0 +1,39 @@
+[
+  {
+    "id": "PKSA-w9tt-7782-78jx",
+    "package": "league/flysystem",
+    "reason": "No patched league/flysystem 2.x: https://github.com/thephpleague/flysystem/issues/1925",
+    "magento": ">=2.4.7 <2.4.8"
+  },
+  {
+    "id": "PKSA-nw7t-jkd4-nbqj",
+    "package": "web-token/jwt-framework",
+    "reason": "No patched web-token/jwt-framework 3.x: https://github.com/web-token/jwt-framework/security/advisories/GHSA-47cp-rxmj-fwr5",
+    "magento": ">=2.4.7 <2.4.9"
+  },
+  {
+    "id": "PKSA-v91r-5yvq-6fb3",
+    "package": "web-token/jwt-framework",
+    "reason": "No patched web-token/jwt-framework 3.x: https://github.com/web-token/jwt-framework/security/advisories/GHSA-9wrh-rc32-f9pr",
+    "magento": ">=2.4.7 <2.4.9"
+  },
+  {
+    "id": "PKSA-b567-hr8h-6y87",
+    "package": "predis/predis",
+    "reason": "No patched predis/predis 2.x: https://github.com/predis/predis/security/advisories/GHSA-8hxw-46gv-qcm9",
+    "magento": ">=2.4.9",
+    "mage-os": ">=3.0.0"
+  },
+  {
+    "id": "PKSA-f9j7-4qg7-xnh7",
+    "package": "predis/predis",
+    "reason": "No patched predis/predis 2.x: https://github.com/predis/predis/security/advisories/GHSA-v32q-pmmw-cf38",
+    "magento": ">=2.4.9",
+    "mage-os": ">=3.0.0"
+  },
+  {
+    "id": "PKSA-xn7j-m1zk-v6f1",
+    "package": "laminas/laminas-filter",
+    "reason": "No patched laminas/laminas-filter 2.x: https://github.com/laminas/laminas-filter/security/advisories/GHSA-322h-373j-vqfm"
+  }
+]
