@@ -2,7 +2,7 @@
 
 A Github Workflow that runs various kinds of quality checks for a Magento Store.
 
-It reads the Magento version from your store's `composer.lock` and tests the store on that version.
+It reads the Magento version from your store's `composer.lock` and tests the store on that version. Magento Open Source, Adobe Commerce and Mage-OS stores are supported.
 
 Checking a single extension instead? Use [MageCheck Extension](./check-extension.md).
 
