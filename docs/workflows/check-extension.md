@@ -46,7 +46,7 @@ Results show up in the checks of each pull request and in the repository's Actio
 If your extension has no unit or integration tests yet, turn those checks off, see [Configuration](#configuration).
 
 > [!IMPORTANT]
-> Turning these checks off should be temporary. Write unit and integration tests for your extension: they are the only checks here that verify it does what you built it to do, on every Magento version you support. The [demo package](../../_test/demo-package/Test) has a minimal example of each.
+> Turning these checks off should be temporary. Write [unit](https://developer.adobe.com/commerce/testing/guide/unit/) and [integration](https://developer.adobe.com/commerce/testing/guide/integration/) tests for your extension: they are the only checks here that verify it does what you built it to do, on every Magento version you support. The [demo package](../../_test/demo-package/Test) has a minimal example of each.
 
 ### Usage with other Magento versions
 
