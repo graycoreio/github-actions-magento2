@@ -12,7 +12,8 @@
         "unit-test": { "$ref": "#/$defs/jobConfig" },
         "coding-standard": { "$ref": "#/$defs/jobConfig" },
         "phpstan": { "$ref": "#/$defs/phpstanJobConfig" },
-        "smoke-test": { "$ref": "#/$defs/smokeJobConfig" }
+        "smoke-test": { "$ref": "#/$defs/smokeJobConfig" },
+        "e2e-test": { "$ref": "#/$defs/e2eJobConfig" }
       },
       "additionalProperties": false
     }
@@ -55,6 +56,10 @@
     },
     "phpstanJobConfig": {
       "description": "How the phpstan job should be configured. Opt-in — PHPStan does not run unless this key is present. Analysis itself is configured by a phpstan.neon in your repo: https://phpstan.org/config-reference",
+      "allOf": [{ "$ref": "#/$defs/optInJobConfig" }]
+    },
+    "e2eJobConfig": {
+      "description": "How the e2e-test job should be configured. Opt-in — the Playwright suite in `dev/tests/e2e` does not run unless this key is present.",
       "allOf": [{ "$ref": "#/$defs/optInJobConfig" }]
     },
     "smokeJobConfig": {

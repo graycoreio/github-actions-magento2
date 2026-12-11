@@ -4,6 +4,7 @@
     "unit-test": true,
     "coding-standard": true,
     "phpstan": true,
+    "e2e-test": true,
     "smoke-test": {
       "services": ["search", "queue", "cache", "web"],
       "probes": ["page", "graphql"]

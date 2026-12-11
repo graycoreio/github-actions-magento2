@@ -19,14 +19,16 @@ describe('STORE_JOBS', () => {
   it('declares the check-store jobs', () => {
     expect(Object.keys(STORE_JOBS).sort()).toEqual([
       'coding-standard',
+      'e2e-test',
       'phpstan',
       'smoke-test',
       'unit-test',
     ]);
   });
 
-  it('declares phpstan as the only opt-in job', () => {
+  it('declares phpstan and e2e-test as the opt-in jobs', () => {
     expect(STORE_JOBS['phpstan'].enabledByDefault).toBe(false);
+    expect(STORE_JOBS['e2e-test'].enabledByDefault).toBe(false);
     for (const name of ['unit-test', 'coding-standard', 'smoke-test']) {
       expect(STORE_JOBS[name].enabledByDefault).toBeUndefined();
     }
@@ -63,6 +65,7 @@ describe('resolveStoreConfig', () => {
     const resolved = resolveStoreConfig({}, MATRIX);
     expect(Object.keys(resolved).sort()).toEqual([
       'coding-standard',
+      'e2e-test',
       'phpstan',
       'smoke-test',
       'unit-test',
@@ -97,6 +100,16 @@ describe('resolveStoreConfig', () => {
     const resolved = resolveStoreConfig({}, MATRIX);
     expect(resolved['phpstan'].enabled).toBe(false);
     expect(resolved['unit-test'].enabled).toBe(true);
+  });
+
+  it('leaves e2e-test disabled until the caller opts in', () => {
+    expect(resolveStoreConfig({}, MATRIX)['e2e-test'].enabled).toBe(false);
+    expect(resolveStoreConfig({ jobs: { 'e2e-test': true } }, MATRIX)['e2e-test'].enabled).toBe(true);
+  });
+
+  it('gives e2e-test the same services as smoke-test', () => {
+    const resolved = resolveStoreConfig({}, MATRIX);
+    expect(resolved['e2e-test'].matrix).toEqual(resolved['smoke-test'].matrix);
   });
 
   it('enables phpstan when the caller opts in', () => {

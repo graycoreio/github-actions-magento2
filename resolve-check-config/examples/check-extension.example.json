@@ -5,6 +5,7 @@
     "compile-extension": true,
     "coding-standard": true,
     "phpstan": true,
+    "e2e-test": true,
     "integration_test": {
       "services": ["search", "cache"]
     }
