@@ -74,7 +74,7 @@ jobs:
 ```
 <!-- x-release-please-end -->
 
-## Checks Run
+## Checks
 
 The first three checks only look at custom code in `app/code`. Code installed through composer is not checked.
 
