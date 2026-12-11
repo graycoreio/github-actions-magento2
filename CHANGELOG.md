@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [9.4.0](https://github.com/graycoreio/github-actions-magento2/compare/v9.3.0...v9.4.0) (2026-12-11)
+
+
+### Features
+
+* **check-store, check-extension:** add opt-in e2e-test job ([#387](https://github.com/graycoreio/github-actions-magento2/issues/387)) ([35a73c4](https://github.com/graycoreio/github-actions-magento2/commit/35a73c434d8e15f7df5c6b13746dbee49171f195))
+* **get-magento-version, check-store:** run on the store's composer platform PHP ([#385](https://github.com/graycoreio/github-actions-magento2/issues/385)) ([f90a684](https://github.com/graycoreio/github-actions-magento2/commit/f90a684b8ef0efdeff1624e5d024d44dc3bdb218)), closes [#301](https://github.com/graycoreio/github-actions-magento2/issues/301)
+* **resolve-check-config:** add disable_admin_2fa to the e2e-test config ([#394](https://github.com/graycoreio/github-actions-magento2/issues/394)) ([d73fb80](https://github.com/graycoreio/github-actions-magento2/commit/d73fb80775eb796cfd1e8e1764a17487d93e9049))
+* **resolve-check-config:** register opt-in e2e-test job ([#389](https://github.com/graycoreio/github-actions-magento2/issues/389)) ([554b5a5](https://github.com/graycoreio/github-actions-magento2/commit/554b5a5af9f2c53131e36a57d21f785aad375668))
+* **run-magento-command:** run one command per line ([#393](https://github.com/graycoreio/github-actions-magento2/issues/393)) ([2287a16](https://github.com/graycoreio/github-actions-magento2/commit/2287a160ad47a874edadfda10e60b3e35400a49f))
+
+
+### Bug Fixes
+
+* **check-extension:** honor `coding-standard` in check-extension.json ([#381](https://github.com/graycoreio/github-actions-magento2/issues/381)) ([fdeebf2](https://github.com/graycoreio/github-actions-magento2/commit/fdeebf21b2dba6342a2cd9b752880f2b5397e7a9))
+* **coding-standard:** install without the package's runtime requirements ([#392](https://github.com/graycoreio/github-actions-magento2/issues/392)) ([d6f3043](https://github.com/graycoreio/github-actions-magento2/commit/d6f3043f24715b1da1f53b213976635e29202488))
+* **coding-standard:** stop overwriting dealerdirect's installed_paths ([#386](https://github.com/graycoreio/github-actions-magento2/issues/386)) ([72e0978](https://github.com/graycoreio/github-actions-magento2/commit/72e09784d00ba1fb9eef7877b5f140ec1b6670be)), closes [#315](https://github.com/graycoreio/github-actions-magento2/issues/315)
+* **fix-magento-install:** ignore unpatched laminas/laminas-filter 2.x advisory ([#390](https://github.com/graycoreio/github-actions-magento2/issues/390)) ([60abdd0](https://github.com/graycoreio/github-actions-magento2/commit/60abdd0f7151de214f897cff9c1464708c05e38f))
+* **fix-magento-install:** ignore unpatched predis/predis 2.x advisories ([#388](https://github.com/graycoreio/github-actions-magento2/issues/388)) ([e8b80d1](https://github.com/graycoreio/github-actions-magento2/commit/e8b80d15d6cad65c66248402711cd640da57827e))
+
 ## [9.3.0](https://github.com/graycoreio/github-actions-magento2/compare/v9.2.0...v9.3.0) (2026-12-05)
 
 
