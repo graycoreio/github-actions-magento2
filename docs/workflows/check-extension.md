@@ -52,7 +52,7 @@ If your extension has no unit or integration tests yet, turn those checks off, s
 
 ### Usage with other Magento versions
 
-By default the matrix holds every Magento Open Source version Adobe currently supports. To change that, pass inputs to the [supported-version action](../../supported-version/README.md), for example to test the latest version only:
+By default the matrix holds every Magento Open Source version Adobe currently supports. To change that, pass inputs to the [supported-version action](../../supported-version/README.md) in the `compute_matrix` job, for example to test the latest version only:
 
 <!-- x-release-please-start-version -->
 ```yml
@@ -65,7 +65,7 @@ By default the matrix holds every Magento Open Source version Adobe currently su
 
 ### Usage with private packages
 
-If your extension requires packages from a private composer repository, pass your composer credentials. See [Secrets](#secrets).
+If your extension requires packages from a private composer repository, pass your composer credentials by adding a `secrets:` block to the `check-extension` job. `COMPOSER_AUTH` is a secret you create, see [Secrets](#secrets).
 
 <!-- x-release-please-start-version -->
 ```yml
@@ -105,7 +105,7 @@ Defined in [check-extension.yaml](../../.github/workflows/check-extension.yaml).
 | Input              | Description                                                                                                                                     | Required | Default                     |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------- | --------------------------- |
 | matrix             | The Magento versions to test, as produced by the [supported-version action](../../supported-version/README.md). You do not write this by hand.  | true     | -                           |
-| fail-fast          | Same as Github's [fail-fast](https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions#jobsjob_idstrategyfail-fast) | false    | true                        |
+| fail-fast          | When one Magento version fails a check, cancel that check on the other versions. Same as Github's [fail-fast](https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions#jobsjob_idstrategyfail-fast) | false    | true                        |
 | path               | The folder of the extension that you are testing, the one holding its `composer.json`                                                           | false    | .                           |
 | magento_repository | Where to install Magento from. The default serves Magento Open Source and Mage-OS without credentials.                                          | false    | https://mirror.mage-os.org/ |
 | composer_cache_key | A label inside the composer cache's name. Change it to any other value to force a fresh composer download.                                      | false    | ""                          |
@@ -131,7 +131,7 @@ Most extensions do not need this. Use it with composer's [inline aliases](https:
 
 You only need it when your extension requires packages from `repo.magento.com` or another private composer repository, or when you point `magento_repository` at one.
 
-To create it, go to your repository's Settings > Secrets and variables > Actions > [New repository secret](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets), name it `COMPOSER_AUTH`, and paste the contents of your `auth.json`:
+To create it, go to your repository's Settings > Secrets and variables > Actions > [New repository secret](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets), name it `COMPOSER_AUTH`, and paste the contents of your `auth.json`. For `repo.magento.com` the keys are your [Adobe authentication keys](https://experienceleague.adobe.com/en/docs/commerce-operations/installation-guide/prerequisites/authentication-keys):
 
 ```json
 {
@@ -152,6 +152,7 @@ To turn checks on or off, add an optional `.github/check-extension.json` file to
 {
   "$schema": "https://raw.githubusercontent.com/graycoreio/github-actions-magento2/main/resolve-check-config/check-extension.schema.json",
   "jobs": {
+    "unit-test-extension": false,
     "integration_test": false,
     "phpstan": true
   }
@@ -160,7 +161,7 @@ To turn checks on or off, add an optional `.github/check-extension.json` file to
 
 The `$schema` line gives autocompletion and inline validation in editors that support it. Every option is described in [`check-extension.schema.json`](../../resolve-check-config/check-extension.schema.json).
 
-Every other `jobs` snippet on this page goes in this same file.
+Every other `jobs` snippet on this page adds its keys to the `jobs` object of this same file, which stays at the root of the repository.
 
 ## E2E Tests
 
@@ -194,6 +195,8 @@ What the job changes on the installed store:
 }
 ```
 
+The job runs `npm ci`, installs Playwright's Chromium, and runs `npx playwright test --config Test/e2e`.
+
 ### E2E - Test data
 
 A fresh install has no products, categories or customers. To get some, add a fixture profile at `Test/e2e/fixtures/profile.xml`. When the file exists, the job runs this before the tests:
@@ -220,7 +223,7 @@ The job sets these for you. Read them in your Playwright config and tests.
 
 ### E2E - Outputs
 
-Uploaded as an artifact named `e2e-test-<magento version>-<n>`, one per Magento version tested, downloadable from the workflow run's page for 3 days:
+Uploaded whether the tests pass or fail, as an artifact named `e2e-test-<magento version>-<n>` (`<n>` is the job's number), one per Magento version tested, downloadable from the workflow run's page for 3 days:
 
 - `playwright-report/`: the Playwright HTML report
 - `test-results/`: traces, screenshots and videos of failed tests
