@@ -90,13 +90,13 @@ If your extension requires packages from a private composer repository, pass you
 
 ## Features
 
-| Feature                                  | Default | Details                                                                              |
-| ---------------------------------------- | ------- | ------------------------------------------------------------------------------------ |
-| Tests against several Magento versions   | always  | [Usage with other Magento versions](#usage-with-other-magento-versions)              |
-| No Magento credentials needed            | always  | Magento is installed from the public [Mage-OS mirror](https://mirror.mage-os.org/)   |
-| Composer caching                         | always  | [Inputs](#inputs): `composer_cache_key`, `stamp`                                     |
-| Per-check on/off switches                | -       | [Configuration](#configuration)                                                      |
-| One status to require for merging        | always  | `Check Extension Success` passes only if every check that ran passed                 |
+| Feature                                  | Details                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------ |
+| Tests against several Magento versions   | [Usage with other Magento versions](#usage-with-other-magento-versions)              |
+| No Magento credentials needed            | Magento is installed from the public [Mage-OS mirror](https://mirror.mage-os.org/)   |
+| Composer caching                         | [Inputs](#inputs): `composer_cache_key`, `stamp`                                     |
+| Per-check on/off switches                | [Configuration](#configuration)                                                      |
+| One status to require for merging        | `Check Extension Success` passes only if every check that ran passed                 |
 
 ## Inputs
 
