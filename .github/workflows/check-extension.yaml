@@ -323,10 +323,172 @@ jobs:
           path: ${{ steps.setup-magento.outputs.path }}/dev/tests/integration/tmp/sandbox-*
           retention-days: 3
 
+    ## Opt-in: runs the Playwright suite in the extension's `Test/e2e`. Enable it via
+    ## `.github/check-extension.json` -> jobs.e2e-test: true.
+    e2e-test:
+      runs-on:  ${{ matrix.os }}
+      needs: compute_resolved
+      if: ${{ fromJSON(needs.compute_resolved.outputs.resolved)['e2e-test'].enabled != false }}
+      strategy:
+          matrix: ${{ fromJSON(needs.compute_resolved.outputs.resolved)['e2e-test'].matrix }}
+          fail-fast: ${{ inputs.fail-fast }}
+      services: ${{ matrix.services }}
+      timeout-minutes: 60
+      permissions:
+        contents: read
+      steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: graycoreio/github-actions-magento2/setup-magento@main
+        id: setup-magento
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v${{ matrix.composer }}
+          mode: extension
+          magento_version: ${{ matrix.magento }}
+          magento_repository: ${{ matrix.repository || inputs.magento_repository }}
+          composer_auth: ${{ secrets.composer_auth }}
+
+      - uses: graycoreio/github-actions-magento2/require-extension@main
+        id: require-extension
+        with:
+          path: ${{ steps.setup-magento.outputs.path }}
+          extension_path: ${{ inputs.path }}
+          extra_requirements: ${{ inputs.extra_requirements }}
+          composer_auth: ${{ secrets.composer_auth }}
+
+      - uses: graycoreio/github-actions-magento2/cache-magento@main
+        with:
+          composer_cache_key: ${{ inputs.composer_cache_key && format('{0} | {1}', inputs.composer_cache_key, matrix.magento) || matrix.magento }}
+          working-directory: ${{ steps.setup-magento.outputs.path }}
+          stamp: ${{ inputs.stamp }}
+
+      - name: Composer install
+        working-directory: ${{ steps.setup-magento.outputs.path }}
+        run: composer install
+        env:
+          COMPOSER_AUTH: ${{ secrets.composer_auth }}
+          COMPOSER_MIRROR_PATH_REPOS: 1
+
+      - uses: graycoreio/github-actions-magento2/setup-install@main
+        with:
+          services: ${{ toJSON(matrix.services) }}
+          path: ${{ steps.setup-magento.outputs.path }}
+          container_id: ${{ job.services['php-fpm'].id }}
+
+      - uses: graycoreio/github-actions-magento2/configure-service-nginx@main
+        with:
+          container_id: ${{ job.services.nginx.id }}
+          magento_path: _ghamagento
+
+      - name: Inspect the store
+        id: store
+        working-directory: ${{ steps.setup-magento.outputs.path }}
+        env:
+          SUITE: ${{ inputs.path }}/Test/e2e
+        run: |
+          echo "root=/var/www/html/$(realpath --relative-to="$GITHUB_WORKSPACE" .)" >> "$GITHUB_OUTPUT"
+
+          MODULES=$(grep -oE "'(MageOS_PasskeyAuth|Magento_AdminAdobeImsTwoFactorAuth|Magento_TwoFactorAuth)'" app/etc/config.php | tr -d "'" | tr '\n' ' ' || true)
+          echo "tfa_modules=$MODULES" >> "$GITHUB_OUTPUT"
+
+          if [ -f "$GITHUB_WORKSPACE/$SUITE/fixtures/profile.xml" ]; then
+            echo "profile=/var/www/html/$SUITE/fixtures/profile.xml" >> "$GITHUB_OUTPUT"
+          fi
+
+      ## Opt-in via `.github/check-extension.json` -> jobs.e2e-test.disable_admin_2fa: true.
+      ## Magento has no config flag that turns admin 2FA off, so the modules have to go.
+      - uses: graycoreio/github-actions-magento2/run-magento-command@main
+        if: ${{ steps.store.outputs.tfa_modules != '' && fromJSON(needs.compute_resolved.outputs.resolved)['e2e-test'].disable_admin_2fa == true }}
+        with:
+          container_id: ${{ job.services['php-fpm'].id }}
+          path: ${{ steps.setup-magento.outputs.path }}
+          command: module:disable ${{ steps.store.outputs.tfa_modules }}
+
+      ## One admin page opens more sessions at once than the default lock limit of 6 allows.
+      - uses: graycoreio/github-actions-magento2/run-magento-command@main
+        if: ${{ matrix.services.valkey || matrix.services.redis }}
+        with:
+          container_id: ${{ job.services['php-fpm'].id }}
+          path: ${{ steps.setup-magento.outputs.path }}
+          command: setup:config:set -n --session-save-redis-max-concurrency=20
+
+      - uses: graycoreio/github-actions-magento2/run-magento-command@main
+        if: steps.store.outputs.profile != ''
+        with:
+          container_id: ${{ job.services['php-fpm'].id }}
+          path: ${{ steps.setup-magento.outputs.path }}
+          command: setup:performance:generate-fixtures ${{ steps.store.outputs.profile }}
+
+      ## Secret URL keys 302 a bare admin route to the dashboard, a second login ends a
+      ## saved admin session, and the captcha locks the account after three bad logins.
+      - uses: graycoreio/github-actions-magento2/run-magento-command@main
+        with:
+          container_id: ${{ job.services['php-fpm'].id }}
+          path: ${{ steps.setup-magento.outputs.path }}
+          command: |
+            config:set admin/security/use_form_key 0
+            config:set admin/security/admin_account_sharing 1
+            config:set admin/captcha/enable 0
+            indexer:reindex
+            setup:static-content:deploy -f
+            cache:flush
+
+      - name: Hand the generated files back to php-fpm
+        env:
+          PHP_FPM: ${{ job.services['php-fpm'].id }}
+          MAGE_ROOT: ${{ steps.store.outputs.root }}
+        run: docker exec -w "$MAGE_ROOT" "$PHP_FPM" chown -R www-data:www-data var generated pub/static pub/media
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ${{ inputs.path }}/package-lock.json
+
+      - name: Install Playwright
+        working-directory: ${{ inputs.path }}
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+
+      - name: Run e2e tests
+        working-directory: ${{ inputs.path }}
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost/
+          MAGENTO_ADMIN_USER: admin
+          MAGENTO_ADMIN_PASSWORD: admin123
+          MAGENTO_ADMIN_FRONTNAME: admin
+        run: npx playwright test --config Test/e2e
+
+      ## Artifact names cannot hold the "/" and ":" in matrix.magento.
+      - name: Name the report artifact
+        id: report
+        if: ${{ !cancelled() }}
+        env:
+          MAGENTO: ${{ matrix.magento }}
+        run: echo "name=e2e-test-${MAGENTO//[^A-Za-z0-9.]/-}-${{ strategy.job-index }}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: ${{ steps.report.outputs.name }}
+          path: |
+            ${{ inputs.path }}/playwright-report
+            ${{ inputs.path }}/test-results
+            ${{ inputs.path }}/Test/e2e/playwright-report
+            ${{ inputs.path }}/Test/e2e/test-results
+            ${{ steps.setup-magento.outputs.path }}/var/log
+            ${{ steps.setup-magento.outputs.path }}/var/report
+          retention-days: 3
+          if-no-files-found: ignore
+
     gate:
       name: Check Extension Success
       runs-on: ubuntu-latest
-      needs: [compute_resolved, unit-test-extension, compile-extension, compute_latest_matrix, coding-standard, phpstan, integration_test]
+      needs: [compute_resolved, unit-test-extension, compile-extension, compute_latest_matrix, coding-standard, phpstan, integration_test, e2e-test]
       if: always()
       steps:
         - name: Check results

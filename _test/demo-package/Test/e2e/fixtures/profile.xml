@@ -1,0 +1,60 @@
+<?xml version="1.0"?>
+<!-- The least catalog a storefront test needs: 20 simple products, one configurable, two categories. -->
+<config xmlns:xi="http://www.w3.org/2001/XInclude">
+    <profile>
+        <websites>1</websites>
+        <store_groups>1</store_groups>
+        <store_views>1</store_views>
+        <sources>1</sources>
+        <stocks>1</stocks>
+        <assign_entities_to_all_websites>0</assign_entities_to_all_websites>
+
+        <simple_products>20</simple_products>
+        <configurable_products>
+            <config>
+                <attributes>
+                    <attribute>
+                        <options>3</options>
+                    </attribute>
+                </attributes>
+                <sku>Configurable Product %s</sku>
+                <products>1</products>
+            </config>
+        </configurable_products>
+
+        <categories>2</categories>
+        <categories_nesting_level>1</categories_nesting_level>
+
+        <customers>0</customers>
+        <orders>0</orders>
+        <catalog_price_rules>0</catalog_price_rules>
+        <cart_price_rules>0</cart_price_rules>
+        <coupon_codes>0</coupon_codes>
+        <product_attribute_sets>0</product_attribute_sets>
+
+        <!-- Keep at least two entries: ConfigsApplyFixture fatals on a single <config> element. -->
+        <configs>
+            <config>
+                <path>system/smtp/disable</path>
+                <scope>default</scope>
+                <scopeId>0</scopeId>
+                <value>1</value>
+            </config>
+            <config>
+                <path>carriers/flatrate/active</path>
+                <scope>default</scope>
+                <scopeId>0</scopeId>
+                <value>1</value>
+            </config>
+        </configs>
+
+        <indexers>
+            <indexer><id>catalog_category_product</id><set_scheduled>false</set_scheduled></indexer>
+            <indexer><id>catalog_product_category</id><set_scheduled>false</set_scheduled></indexer>
+            <indexer><id>catalog_product_price</id><set_scheduled>false</set_scheduled></indexer>
+            <indexer><id>catalog_product_attribute</id><set_scheduled>false</set_scheduled></indexer>
+            <indexer><id>cataloginventory_stock</id><set_scheduled>false</set_scheduled></indexer>
+            <indexer><id>catalogsearch_fulltext</id><set_scheduled>false</set_scheduled></indexer>
+        </indexers>
+    </profile>
+</config>

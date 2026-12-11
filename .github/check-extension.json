@@ -1,6 +1,9 @@
 {
   "$schema": "../resolve-check-config/check-extension.schema.json",
   "jobs": {
-    "phpstan": true
+    "phpstan": true,
+    "e2e-test": {
+      "disable_admin_2fa": true
+    }
   }
 }

@@ -47,6 +47,51 @@ Reference the published JSON Schema with `$schema` to get autocompletion and inl
 }
 ```
 
+## E2E Tests
+
+Opt-in. Runs the [Playwright](https://playwright.dev/) suite in `Test/e2e` against an installed store served at `http://localhost/`. See the [demo suite](../../_test/demo-package/Test/e2e).
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/graycoreio/github-actions-magento2/main/resolve-check-config/check-extension.schema.json",
+  "jobs": {
+    "e2e-test": true
+  }
+}
+```
+
+- The extension needs a `package.json` with `@playwright/test` and a `package-lock.json` at its root. The Playwright config lives in `Test/e2e`.
+- The admin captcha and admin secret URL keys are disabled so tests can sign in.
+- Admin 2FA stays on unless you turn it off, see `disable_admin_2fa` in [`check-extension.schema.json`](../../resolve-check-config/check-extension.schema.json).
+
+### E2E - Test data
+
+A fresh install has no products, categories or customers. To get some, add a fixture profile at `Test/e2e/fixtures/profile.xml`. When the file exists, the job runs this before the tests:
+
+```
+bin/magento setup:performance:generate-fixtures Test/e2e/fixtures/profile.xml
+```
+
+Without the file, nothing is generated.
+
+- [Demo profile](../../_test/demo-package/Test/e2e/fixtures/profile.xml): 20 simple products, one configurable product, two categories.
+- [Magento's own profiles](https://github.com/magento/magento2/tree/2.4-develop/setup/performance-toolkit/profiles/ce), for the available settings.
+
+### E2E - Environment variables
+
+| Variable                  | Value               | Description                              |
+| ------------------------- | ------------------- | ---------------------------------------- |
+| `PLAYWRIGHT_BASE_URL`     | `http://localhost/` | Where the store is served                |
+| `MAGENTO_ADMIN_USER`      | `admin`             | Admin username                           |
+| `MAGENTO_ADMIN_PASSWORD`  | `admin123`          | Admin password                           |
+| `MAGENTO_ADMIN_FRONTNAME` | `admin`             | Admin URL path, e.g. `/admin`            |
+
+### E2E - Outputs
+
+- `playwright-report/`: the Playwright HTML report
+- `test-results/`: traces, screenshots and videos of failed tests
+- `var/log/` and `var/report/`: what Magento logged during the run
+
 ## Usage
 
 ```yml
