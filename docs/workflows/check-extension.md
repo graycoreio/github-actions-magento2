@@ -79,7 +79,7 @@ If your extension requires packages from a private composer repository, pass you
 
 ## Checks
 
-Paths are relative to `path`. The job names are spelled exactly as shown, including the underscore in `integration_test`.
+Folders like `Test/Unit` are looked up in your extension's root folder. The job names are spelled exactly as shown, including the underscore in `integration_test`.
 
 | Job name              | Runs by default | Runs on             | What it does                                                                                                                                                                                                                                   |
 | --------------------- | --------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -175,7 +175,7 @@ Opt-in. The job installs Magento with your extension, serves it at `http://local
 }
 ```
 
-Files your extension needs, relative to `path`:
+Files your extension needs, in its root folder:
 
 - `package.json` and `package-lock.json`, with `@playwright/test` as a dependency ([example](../../_test/demo-package/package.json))
 - `Test/e2e/playwright.config.ts` ([example](../../_test/demo-package/Test/e2e/playwright.config.ts))
