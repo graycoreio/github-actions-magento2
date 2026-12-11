@@ -46,12 +46,12 @@ jobs:
           name: ${{ inputs.store_artifact_name }}
           path: ${{ inputs.path }}
 
-      - uses: graycoreio/github-actions-magento2/get-magento-version@v9.4.0
+      - uses: graycoreio/github-actions-magento2/get-magento-version@main
         id: get-magento-version
         with:
           working-directory: ${{ inputs.path }}
 
-      - uses: graycoreio/github-actions-magento2/supported-version@v9.4.0
+      - uses: graycoreio/github-actions-magento2/supported-version@main
         id: supported-version
         with:
           project: ${{ steps.get-magento-version.outputs.supported_version_project }}
@@ -75,7 +75,7 @@ jobs:
 
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
 
-      - uses: graycoreio/github-actions-magento2/resolve-check-config@v9.4.0
+      - uses: graycoreio/github-actions-magento2/resolve-check-config@main
         id: resolve
         with:
           kind: store
@@ -98,7 +98,7 @@ jobs:
           name: ${{ inputs.store_artifact_name }}
           path: ${{ inputs.path }}
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v9.4.0
+      - uses: graycoreio/github-actions-magento2/setup-magento@main
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
@@ -107,7 +107,7 @@ jobs:
           working-directory: ${{ inputs.path }}
           composer_auth: ${{ secrets.composer_auth }}
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@v9.4.0
+      - uses: graycoreio/github-actions-magento2/cache-magento@main
         with:
           composer_cache_key: ${{ inputs.composer_cache_key }}
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -161,7 +161,7 @@ jobs:
           name: ${{ inputs.store_artifact_name }}
           path: ${{ inputs.path }}
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v9.4.0
+      - uses: graycoreio/github-actions-magento2/setup-magento@main
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
@@ -170,7 +170,7 @@ jobs:
           working-directory: ${{ inputs.path }}
           composer_auth: ${{ secrets.composer_auth }}
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@v9.4.0
+      - uses: graycoreio/github-actions-magento2/cache-magento@main
         with:
           composer_cache_key: ${{ inputs.composer_cache_key }}
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -195,7 +195,7 @@ jobs:
           EOF
           fi
 
-      - uses: graycoreio/github-actions-magento2/coding-standard@v9.4.0
+      - uses: graycoreio/github-actions-magento2/coding-standard@main
         with:
           path: ${{ steps.setup-magento.outputs.path }}
           composer_auth: ${{ secrets.composer_auth }}
@@ -217,7 +217,7 @@ jobs:
           name: ${{ inputs.store_artifact_name }}
           path: ${{ inputs.path }}
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v9.4.0
+      - uses: graycoreio/github-actions-magento2/setup-magento@main
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
@@ -226,7 +226,7 @@ jobs:
           working-directory: ${{ inputs.path }}
           composer_auth: ${{ secrets.composer_auth }}
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@v9.4.0
+      - uses: graycoreio/github-actions-magento2/cache-magento@main
         with:
           composer_cache_key: ${{ inputs.composer_cache_key }}
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -249,7 +249,7 @@ jobs:
           fi
 
       ## PHPStan fails outright on an empty path, so a store with no app/code has nothing to analyze.
-      - uses: graycoreio/github-actions-magento2/phpstan@v9.4.0
+      - uses: graycoreio/github-actions-magento2/phpstan@main
         if: steps.custom-code.outputs.found == 'true'
         with:
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -275,7 +275,7 @@ jobs:
           name: ${{ inputs.store_artifact_name }}
           path: ${{ inputs.path }}
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v9.4.0
+      - uses: graycoreio/github-actions-magento2/setup-magento@main
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
@@ -284,7 +284,7 @@ jobs:
           working-directory: ${{ inputs.path }}
           composer_auth: ${{ secrets.composer_auth }}
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@v9.4.0
+      - uses: graycoreio/github-actions-magento2/cache-magento@main
         with:
           composer_cache_key: ${{ inputs.composer_cache_key }}
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -296,7 +296,7 @@ jobs:
         env:
           COMPOSER_AUTH: ${{ secrets.composer_auth }}
 
-      - uses: graycoreio/github-actions-magento2/setup-install@v9.4.0
+      - uses: graycoreio/github-actions-magento2/setup-install@main
         id: setup-install
         with:
           services: ${{ toJSON(matrix.services) }}
@@ -304,12 +304,12 @@ jobs:
           container_id: ${{ job.services['php-fpm'].id }}
           extra_args: --magento-init-params=MAGE_MODE=developer
 
-      - uses: graycoreio/github-actions-magento2/configure-service-nginx@v9.4.0
+      - uses: graycoreio/github-actions-magento2/configure-service-nginx@main
         with:
           container_id: ${{ job.services.nginx.id }}
           magento_path: ${{ inputs.path }}
 
-      - uses: graycoreio/github-actions-magento2/smoke-test@v9.4.0
+      - uses: graycoreio/github-actions-magento2/smoke-test@main
         if: contains(fromJSON(needs.compute_matrix.outputs.resolved)['smoke-test'].probes, 'page')
         with:
           kind: page
@@ -317,7 +317,7 @@ jobs:
       ## graphql is opt-in: editions without GraphQL modules (e.g. mage-os
       ## minimal) have no /graphql endpoint. Enable it per store via
       ## `.github/check-store.json` -> jobs.smoke-test.probes: ["page", "graphql"].
-      - uses: graycoreio/github-actions-magento2/smoke-test@v9.4.0
+      - uses: graycoreio/github-actions-magento2/smoke-test@main
         if: contains(fromJSON(needs.compute_matrix.outputs.resolved)['smoke-test'].probes, 'graphql')
         with:
           kind: graphql
@@ -347,7 +347,7 @@ jobs:
           name: ${{ inputs.store_artifact_name }}
           path: ${{ inputs.path }}
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v9.4.0
+      - uses: graycoreio/github-actions-magento2/setup-magento@main
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
@@ -356,7 +356,7 @@ jobs:
           working-directory: ${{ inputs.path }}
           composer_auth: ${{ secrets.composer_auth }}
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@v9.4.0
+      - uses: graycoreio/github-actions-magento2/cache-magento@main
         with:
           composer_cache_key: ${{ inputs.composer_cache_key }}
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -368,13 +368,13 @@ jobs:
         env:
           COMPOSER_AUTH: ${{ secrets.composer_auth }}
 
-      - uses: graycoreio/github-actions-magento2/setup-install@v9.4.0
+      - uses: graycoreio/github-actions-magento2/setup-install@main
         with:
           services: ${{ toJSON(matrix.services) }}
           path: ${{ steps.setup-magento.outputs.path }}
           container_id: ${{ job.services['php-fpm'].id }}
 
-      - uses: graycoreio/github-actions-magento2/configure-service-nginx@v9.4.0
+      - uses: graycoreio/github-actions-magento2/configure-service-nginx@main
         with:
           container_id: ${{ job.services.nginx.id }}
           magento_path: ${{ inputs.path }}
@@ -396,7 +396,7 @@ jobs:
 
       ## Opt-in via `.github/check-store.json` -> jobs.e2e-test.disable_admin_2fa: true.
       ## Magento has no config flag that turns admin 2FA off, so the modules have to go.
-      - uses: graycoreio/github-actions-magento2/run-magento-command@v9.4.0
+      - uses: graycoreio/github-actions-magento2/run-magento-command@main
         if: ${{ steps.store.outputs.tfa_modules != '' && fromJSON(needs.compute_matrix.outputs.resolved)['e2e-test'].disable_admin_2fa == true }}
         with:
           container_id: ${{ job.services['php-fpm'].id }}
@@ -404,14 +404,14 @@ jobs:
           command: module:disable ${{ steps.store.outputs.tfa_modules }}
 
       ## One admin page opens more sessions at once than the default lock limit of 6 allows.
-      - uses: graycoreio/github-actions-magento2/run-magento-command@v9.4.0
+      - uses: graycoreio/github-actions-magento2/run-magento-command@main
         if: ${{ matrix.services.valkey || matrix.services.redis }}
         with:
           container_id: ${{ job.services['php-fpm'].id }}
           path: ${{ steps.setup-magento.outputs.path }}
           command: setup:config:set -n --session-save-redis-max-concurrency=20
 
-      - uses: graycoreio/github-actions-magento2/run-magento-command@v9.4.0
+      - uses: graycoreio/github-actions-magento2/run-magento-command@main
         if: steps.store.outputs.profile != ''
         with:
           container_id: ${{ job.services['php-fpm'].id }}
@@ -420,7 +420,7 @@ jobs:
 
       ## Secret URL keys 302 a bare admin route to the dashboard, a second login ends a
       ## saved admin session, and the captcha locks the account after three bad logins.
-      - uses: graycoreio/github-actions-magento2/run-magento-command@v9.4.0
+      - uses: graycoreio/github-actions-magento2/run-magento-command@main
         with:
           container_id: ${{ job.services['php-fpm'].id }}
           path: ${{ steps.setup-magento.outputs.path }}
