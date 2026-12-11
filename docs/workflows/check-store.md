@@ -164,7 +164,7 @@ Opt-in. The job installs your store, serves it at `http://localhost/` and runs y
 }
 ```
 
-Files your store needs, relative to `path`:
+Files your store needs, in its root folder:
 
 - `package.json` and `package-lock.json`, with `@playwright/test` as a dependency ([example](../../_test/demo-package/package.json))
 - `dev/tests/e2e/playwright.config.ts` ([example](../../_test/demo-package/Test/e2e/playwright.config.ts))
