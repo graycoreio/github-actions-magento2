@@ -76,6 +76,16 @@ runs:
             && (startsWith(steps.init-magento-get-magento-version.outputs.version, '"3.') || startsWith(steps.init-magento-get-magento-version.outputs.version, '"4.'))))
         && steps.is-composer-blocking-insecure.outputs.result < 1
 
+    # Every supported Magento and Mage-OS version requires laminas/laminas-filter ^2.33.
+    # Remove once laminas ships a patched 2.x.
+    - run: |
+        composer config --no-interaction --merge --json audit.ignore \
+          '{"PKSA-xn7j-m1zk-v6f1": {"apply": "block", "reason": "No patched laminas/laminas-filter 2.x: https://github.com/laminas/laminas-filter/security/advisories/GHSA-322h-373j-vqfm"}}'
+      shell: bash
+      name: Fixup laminas/laminas-filter advisory blocking install
+      working-directory: ${{ inputs.magento_directory }}
+      if: steps.is-composer-blocking-insecure.outputs.result < 1
+
     - run: |
         composer config --no-interaction allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
         composer config --no-interaction allow-plugins.laminas/laminas-dependency-plugin true
