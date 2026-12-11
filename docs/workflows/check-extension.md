@@ -79,8 +79,6 @@ If your extension requires packages from a private composer repository, pass you
 
 ## Checks
 
-Folders like `Test/Unit` are looked up in your extension's root folder. The job names are spelled exactly as shown, including the underscore in `integration_test`.
-
 | Job name              | Runs by default | Runs on             | What it does                                                                                                                                                                                                                                   |
 | --------------------- | --------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `unit-test-extension` | yes             | each version        | Runs PHPUnit on `Test/Unit` with Magento's `dev/tests/unit/phpunit.xml.dist`.                                                                                                                                                                  |
