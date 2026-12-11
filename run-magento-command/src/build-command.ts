@@ -10,6 +10,16 @@ export const buildMagentoArgs = (command: string): string[] => {
     return ['bin/magento', ...args];
 };
 
+export const buildMagentoCommands = (commands: string): string[][] => {
+    const lines = commands.split(/\r?\n/).filter(line => line.trim() !== '');
+
+    if (lines.length === 0) {
+        throw new Error('Magento command cannot be empty');
+    }
+
+    return lines.map(buildMagentoArgs);
+};
+
 export const resolveContainerPath = (runnerPath: string, workspace: string): string => {
     const absolute = nodePath.resolve(workspace, runnerPath);
     const relative = nodePath.relative(workspace, absolute);
