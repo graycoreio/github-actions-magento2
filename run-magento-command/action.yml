@@ -15,7 +15,7 @@ inputs:
 
   command:
     required: true
-    description: "Magento CLI command and arguments."
+    description: "Magento CLI command and arguments. Put one command per line to run several in order; the first failure stops the rest."
 
 runs:
   using: "node24"

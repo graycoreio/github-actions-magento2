@@ -87,6 +87,20 @@ jobs:
       run: test -f var/.maintenance.flag
 
     - uses: ./run-magento-command
+      with:
+        container_id: ${{ job.services['php-fpm'].id }}
+        path: ${{ steps.setup-magento.outputs.path }}
+        command: |
+          maintenance:disable
+          maintenance:allow-ips 127.0.0.1
+
+    - name: Assert both lines ran
+      working-directory: ${{ steps.setup-magento.outputs.path }}
+      run: |
+        test ! -f var/.maintenance.flag
+        test -f var/.maintenance.ip
+
+    - uses: ./run-magento-command
       id: invalid-command
       continue-on-error: true
       with:

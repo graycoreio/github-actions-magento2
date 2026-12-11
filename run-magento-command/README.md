@@ -22,3 +22,14 @@ See [action.yml](./action.yml).
     path: ${{ steps.setup-magento.outputs.path }}
     command: cache:flush
 ```
+
+Several commands, one per line. They run in order and stop at the first failure:
+
+```yaml
+- uses: graycoreio/github-actions-magento2/run-magento-command@main
+  with:
+    path: ${{ steps.setup-magento.outputs.path }}
+    command: |
+      indexer:reindex
+      cache:flush
+```
