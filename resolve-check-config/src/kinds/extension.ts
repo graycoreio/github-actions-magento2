@@ -20,6 +20,7 @@ export const EXTENSION_JOBS: Record<string, JobDefaults> = {
   'e2e-test': {
     services: [],
     requiredServices: ['db', 'search', 'queue', 'cache', 'web'],
+    disableAdmin2fa: false,
     enabledByDefault: false,
   },
 };

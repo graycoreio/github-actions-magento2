@@ -70,7 +70,25 @@
     },
     "e2eJobConfig": {
       "description": "How the e2e-test job should be configured. Opt-in — the Playwright suite in `Test/e2e` does not run unless this key is present.",
-      "allOf": [{ "$ref": "#/$defs/optInJobConfig" }]
+      "oneOf": [
+        { "type": "boolean" },
+        {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Whether the job should run. Defaults to true when the key is present, false when it is absent.",
+              "default": true
+            },
+            "disable_admin_2fa": {
+              "type": "boolean",
+              "description": "Disable the admin two-factor authentication modules (Magento_TwoFactorAuth, Magento_AdminAdobeImsTwoFactorAuth, MageOS_PasskeyAuth) so tests can sign in to the admin. Magento has no config flag for this.",
+              "default": false
+            }
+          },
+          "additionalProperties": true
+        }
+      ]
     }
   }
 }

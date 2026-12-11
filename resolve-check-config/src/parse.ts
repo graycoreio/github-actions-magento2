@@ -33,6 +33,29 @@ export const normalizeProbes = (
 }
 
 /**
+ * Normalizes the `disable_admin_2fa` value from a job entry. Returns
+ * the caller's boolean when present, the job's default when omitted,
+ * or `undefined` for jobs that do not support the key. Throws if a
+ * job without the default is given the key.
+ */
+export const normalizeDisableAdmin2fa = (
+  jobName: string,
+  raw: unknown,
+  defaults: boolean | undefined,
+): boolean | undefined => {
+  if (raw === undefined) {
+    return defaults;
+  }
+  if (defaults === undefined) {
+    throw new Error(`check-config: job "${jobName}" does not support "disable_admin_2fa"`);
+  }
+  if (typeof raw !== 'boolean') {
+    throw new Error(`check-config: job "${jobName}".disable_admin_2fa must be a boolean`);
+  }
+  return raw;
+}
+
+/**
  * Normalizes a single raw job entry to (enabled, tiers, probes).
  * Accepts the boolean shorthand and the object form. Validates the
  * shape, the `services` tier list, and the `probes` list; throws on
@@ -47,28 +70,32 @@ export const normalizeJobEntry = (
   jobName: string,
   raw: RawJobConfig | undefined,
   defaults: JobDefaults,
-): { enabled: boolean; tiers: readonly Tier[]; probes?: readonly Probe[] } => {
+): { enabled: boolean; tiers: readonly Tier[]; probes?: readonly Probe[]; disableAdmin2fa?: boolean } => {
   if (raw === undefined) {
     return {
       enabled: defaults.enabledByDefault ?? true,
       tiers: defaults.services,
       probes: defaults.probes,
+      disableAdmin2fa: defaults.disableAdmin2fa,
     };
   }
   if (typeof raw === 'boolean') {
-    return { enabled: raw, tiers: defaults.services, probes: defaults.probes };
+    return { enabled: raw, tiers: defaults.services, probes: defaults.probes, disableAdmin2fa: defaults.disableAdmin2fa };
   }
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new Error(
       `check-config: job "${jobName}" must be a boolean or an object (got ${Array.isArray(raw) ? 'array' : typeof raw})`
     );
   }
-  const { enabled, services, probes } = raw as { enabled?: unknown; services?: unknown; probes?: unknown };
+  const { enabled, services, probes, disable_admin_2fa } = raw as {
+    enabled?: unknown; services?: unknown; probes?: unknown; disable_admin_2fa?: unknown;
+  };
   const enabledValue = enabled === undefined ? true : Boolean(enabled);
   const resolvedProbes = normalizeProbes(jobName, probes, defaults.probes);
+  const disableAdmin2fa = normalizeDisableAdmin2fa(jobName, disable_admin_2fa, defaults.disableAdmin2fa);
 
   if (services === undefined) {
-    return { enabled: enabledValue, tiers: defaults.services, probes: resolvedProbes };
+    return { enabled: enabledValue, tiers: defaults.services, probes: resolvedProbes, disableAdmin2fa };
   }
   if (!Array.isArray(services)) {
     throw new Error(`check-config: job "${jobName}".services must be an array of tier names`);
@@ -80,7 +107,7 @@ export const normalizeJobEntry = (
     }
     tiers.push(value);
   }
-  return { enabled: enabledValue, tiers, probes: resolvedProbes };
+  return { enabled: enabledValue, tiers, probes: resolvedProbes, disableAdmin2fa };
 }
 
 /**
@@ -157,7 +184,7 @@ export const resolveJobs = (
   const resolved: ResolvedConfig = {};
   for (const [name, defaults] of Object.entries(jobs)) {
     const entry = (rawJobs as Record<string, RawJobConfig>)[name];
-    const { enabled, tiers, probes } = normalizeJobEntry(name, entry, defaults);
+    const { enabled, tiers, probes, disableAdmin2fa } = normalizeJobEntry(name, entry, defaults);
     const finalTiers = mergeRequiredTiers(tiers, defaults.requiredServices);
     const resolvedEntry: ResolvedJobConfig = {
       enabled,
@@ -165,6 +192,9 @@ export const resolveJobs = (
     };
     if (probes !== undefined) {
       resolvedEntry.probes = [...probes];
+    }
+    if (disableAdmin2fa !== undefined) {
+      resolvedEntry.disable_admin_2fa = disableAdmin2fa;
     }
     resolved[name] = resolvedEntry;
   }

@@ -99,6 +99,17 @@ describe('resolveExtensionConfig', () => {
     ]);
   });
 
+  it('leaves admin 2FA alone in e2e-test unless the caller asks', () => {
+    expect(resolveExtensionConfig({ jobs: { 'e2e-test': true } }, MATRIX)['e2e-test'].disable_admin_2fa).toBe(false);
+    expect(
+      resolveExtensionConfig({ jobs: { 'e2e-test': { disable_admin_2fa: true } } }, MATRIX)['e2e-test'].disable_admin_2fa,
+    ).toBe(true);
+  });
+
+  it('does not emit disable_admin_2fa on jobs that never sign in to the admin', () => {
+    expect(resolveExtensionConfig({}, MATRIX)['integration_test'].disable_admin_2fa).toBeUndefined();
+  });
+
   it('enables phpstan when the caller opts in', () => {
     expect(resolveExtensionConfig({ jobs: { phpstan: true } }, MATRIX)['phpstan'].enabled).toBe(true);
     expect(resolveExtensionConfig({ jobs: { phpstan: {} } }, MATRIX)['phpstan'].enabled).toBe(true);
