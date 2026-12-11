@@ -38,8 +38,6 @@ runs:
     - name: Check if this version of composer blocks insecure packages
       uses: graycoreio/github-actions-magento2/semver-compare@main
       id: is-composer-blocking-insecure
-      if: |
-        (startsWith(steps.init-magento-get-magento-version.outputs.version, '"2.4.7') || startsWith(steps.init-magento-get-magento-version.outputs.version, '"2.4.8'))
       with:
         version: 2.9
         compare_against: ${{ steps.init-magento-get-composer-version.outputs.version }}
@@ -63,6 +61,19 @@ runs:
       working-directory: ${{ inputs.magento_directory }}
       if: |
         (startsWith(steps.init-magento-get-magento-version.outputs.version, '"2.4.7') || startsWith(steps.init-magento-get-magento-version.outputs.version, '"2.4.8'))
+        && steps.is-composer-blocking-insecure.outputs.result < 1
+
+    # Magento 2.4.9 and Mage-OS 3.x/4.x require predis/predis ^2.0; the fixes only shipped in 3.x.
+    - run: |
+        composer config --no-interaction --merge --json audit.ignore \
+          '{"PKSA-b567-hr8h-6y87": {"apply": "block", "reason": "No patched predis/predis 2.x: https://github.com/predis/predis/security/advisories/GHSA-8hxw-46gv-qcm9"}, "PKSA-f9j7-4qg7-xnh7": {"apply": "block", "reason": "No patched predis/predis 2.x: https://github.com/predis/predis/security/advisories/GHSA-v32q-pmmw-cf38"}}'
+      shell: bash
+      name: Fixup predis/predis advisories blocking install
+      working-directory: ${{ inputs.magento_directory }}
+      if: |
+        (startsWith(steps.init-magento-get-magento-version.outputs.version, '"2.4.9')
+          || (startsWith(steps.init-magento-get-magento-version.outputs.project, 'mage-os/')
+            && (startsWith(steps.init-magento-get-magento-version.outputs.version, '"3.') || startsWith(steps.init-magento-get-magento-version.outputs.version, '"4.'))))
         && steps.is-composer-blocking-insecure.outputs.result < 1
 
     - run: |
