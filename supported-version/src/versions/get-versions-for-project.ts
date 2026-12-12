@@ -3,42 +3,41 @@ import { PackageMatrixVersion } from "../matrix/matrix-type";
 import mageOsIndividual from './mage-os/individual.json';
 import mageOsMinimalIndividual from './mage-os-minimal/individual.json';
 import magentoOpenSourceIndividual from './magento-open-source/individual.json';
-import mageOsComposite from './mage-os/composite.json';
-import mageOsMinimalComposite from './mage-os-minimal/composite.json';
-import magentoOpenSourceComposite from './magento-open-source/composite.json';
 
-const individual = <Record<string, Record<string, PackageMatrixVersion>>><unknown>{
+export type NextPackageMatrixVersion = Omit<PackageMatrixVersion, 'release' | 'eol'>;
+
+const versions = <Record<string, Record<string, PackageMatrixVersion>>><unknown>{
     'mage-os': mageOsIndividual,
     'mage-os-minimal': mageOsMinimalIndividual,
     'magento-open-source': magentoOpenSourceIndividual,
     'ecosystem': { ...mageOsIndividual, ...mageOsMinimalIndividual, ...magentoOpenSourceIndividual }
 }
 
-const composite = <Record<string, Record<string, PackageMatrixVersion>>><unknown>{
-    'mage-os': mageOsComposite,
-    'mage-os-minimal': mageOsMinimalComposite,
-    'magento-open-source': magentoOpenSourceComposite,
-    'ecosystem': { ...mageOsComposite, ...mageOsMinimalComposite, ...magentoOpenSourceComposite }
-}
+const isNext = (name: string): boolean => name.endsWith(':next');
 
-export const getIndividualVersionsForProject = (project: string): Record<string, PackageMatrixVersion> => {
+const getVersionsForProject = (project: string, kind: string): Record<string, PackageMatrixVersion> => {
     validateProject(<any>project)
-    if (individual[project] === undefined) {
+    if (versions[project] === undefined) {
         throw new Error(
-            `Project "${project}" has no individual version specifications`
+            `Project "${project}" has no ${kind} version specifications`
         )
     }
 
-    return individual[project]
+    return versions[project]
 }
 
-export const getCompositeVersionsForProject = (project: string): Record<string, PackageMatrixVersion> => {
-    validateProject(<any>project)
-    if (composite[project] === undefined) {
-        throw new Error(
-            `Project "${project}" has no composite version specifications`
-        )
-    }
+/**
+ * The released versions of a project. The `:next` entries are not releases, so they are left out.
+ */
+export const getIndividualVersionsForProject = (project: string): Record<string, PackageMatrixVersion> =>
+    Object.fromEntries(
+        Object.entries(getVersionsForProject(project, 'individual')).filter(([name]) => !isNext(name))
+    )
 
-    return composite[project]
-}
+/**
+ * The `:next` entry of each package in a project: the stack of the version under development.
+ */
+export const getNextVersionsForProject = (project: string): Record<string, NextPackageMatrixVersion> =>
+    Object.fromEntries(
+        Object.entries(getVersionsForProject(project, 'next')).filter(([name]) => isNext(name))
+    )

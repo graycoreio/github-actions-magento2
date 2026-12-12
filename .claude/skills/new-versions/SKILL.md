@@ -1,6 +1,6 @@
 ---
 name: new-versions
-description: Check magento/magento2 for newly published tags and add any missing entries to supported-version/src/versions/magento-open-source/{individual,composite}.json using Adobe's system requirements docs. Use when user wants to refresh Magento Open Source version data, mentions "new versions", or asks to check for new Magento releases.
+description: Check magento/magento2 for newly published tags and add any missing entries to supported-version/src/versions/magento-open-source/individual.json using Adobe's system requirements docs. Use when user wants to refresh Magento Open Source version data, mentions "new versions", or asks to check for new Magento releases.
 ---
 
 Refresh the Magento Open Source version data in this repo by adding any tags that have shipped recently but are not yet recorded.
@@ -23,10 +23,9 @@ gh api repos/magento/magento2/git/refs/tags/<tag> -q '.object.url' | xargs -I{} 
 
 ## 2. Diff against the JSON files
 
-The two files to check:
+The file to check is `supported-version/src/versions/magento-open-source/individual.json`. It has one entry per concrete tag, keyed `magento/project-community-edition:<tag>`, plus `magento/project-community-edition:next` for the version under development.
 
-- `supported-version/src/versions/magento-open-source/individual.json` — one entry per concrete tag, keyed `magento/project-community-edition:<tag>`
-- `supported-version/src/versions/magento-open-source/composite.json` — range entries keyed `magento/project-community-edition:>=X.Y.Z <X.Y.(Z+1)`, plus the rolling entries `magento/project-community-edition` and `magento/project-community-edition:next`
+Range versions (`magento/project-community-edition:>=X.Y.Z <X.Y.(Z+1)`) and the rolling `magento/project-community-edition` are derived from these entries. There is nothing to edit for them.
 
 A tag is "missing" if the `magento/project-community-edition:<tag>` key is absent from `individual.json`.
 
@@ -88,11 +87,9 @@ Append the new patch entry preserving file ordering (group by minor version, asc
 - When a newer patch on the same line releases, overwrite the previous patch's `eol` with the newer patch's `release` date. So when adding a new patch, also update the prior patch's `eol` accordingly.
 - Net effect: at any moment only the latest patch on a line carries the line's lifecycle EOL; every older patch's `eol` equals the release date of its successor.
 
-### composite.json
+### The `:next` entry
 
-The composite range entry for the affected minor (e.g. `magento/project-community-edition:>=2.4.8 <2.4.9`) should reflect the highest patch's stack. Update its fields to match the new entry if the new tag is now the highest in that minor.
-
-The rolling entries `magento/project-community-edition` and `magento/project-community-edition:next` must always mirror the system requirements of the highest tag across all minors (i.e. the absolute newest patch you just added, if it is the newest overall). Update PHP, Composer, MySQL, OpenSearch, RabbitMQ, Valkey, Varnish, Nginx, OS, release, eol on both. The `magento` field on `:next` stays `magento/project-community-edition:@alpha`.
+`magento/project-community-edition:next` is the stack for the version under development. It has no `release` or `eol`. Update it when the system requirements of the upcoming release are known, not when a patch is added. The `magento` field stays `magento/project-community-edition:@alpha`.
 
 ## 5. Verify
 
