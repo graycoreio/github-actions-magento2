@@ -57,7 +57,7 @@ jobs:
             ## so the caller's repository has to be on disk before it runs.
             - uses: actions/checkout@v7
 
-            - uses: graycoreio/github-actions-magento2/resolve-check-config@main
+            - uses: graycoreio/github-actions-magento2/resolve-check-config@v9.4.1
               id: resolve
               with:
                   kind: extension
@@ -73,7 +73,7 @@ jobs:
         steps:
         - uses: actions/checkout@v7
 
-        - uses: graycoreio/github-actions-magento2/setup-magento@main
+        - uses: graycoreio/github-actions-magento2/setup-magento@v9.4.1
           id: setup-magento
           with:
             php-version: ${{ matrix.php }}
@@ -83,7 +83,7 @@ jobs:
             magento_repository: ${{ matrix.repository || inputs.magento_repository }}
             composer_auth: ${{ secrets.composer_auth }}
 
-        - uses: graycoreio/github-actions-magento2/require-extension@main
+        - uses: graycoreio/github-actions-magento2/require-extension@v9.4.1
           id: require-extension
           with:
             path: ${{ steps.setup-magento.outputs.path }}
@@ -91,7 +91,7 @@ jobs:
             extra_requirements: ${{ inputs.extra_requirements }}
             composer_auth: ${{ secrets.composer_auth }}
 
-        - uses: graycoreio/github-actions-magento2/cache-magento@main
+        - uses: graycoreio/github-actions-magento2/cache-magento@v9.4.1
           with:
             composer_cache_key: ${{ inputs.composer_cache_key && format('{0} | {1}', inputs.composer_cache_key, matrix.magento) || matrix.magento }}
             working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -133,7 +133,7 @@ jobs:
         steps:
         - uses: actions/checkout@v7
 
-        - uses: graycoreio/github-actions-magento2/setup-magento@main
+        - uses: graycoreio/github-actions-magento2/setup-magento@v9.4.1
           id: setup-magento
           with:
             php-version: ${{ matrix.php }}
@@ -143,7 +143,7 @@ jobs:
             magento_repository: ${{ matrix.repository || inputs.magento_repository }}
             composer_auth: ${{ secrets.composer_auth }}
 
-        - uses: graycoreio/github-actions-magento2/require-extension@main
+        - uses: graycoreio/github-actions-magento2/require-extension@v9.4.1
           id: require-extension
           with:
             path: ${{ steps.setup-magento.outputs.path }}
@@ -151,7 +151,7 @@ jobs:
             extra_requirements: ${{ inputs.extra_requirements }}
             composer_auth: ${{ secrets.composer_auth }}
 
-        - uses: graycoreio/github-actions-magento2/cache-magento@main
+        - uses: graycoreio/github-actions-magento2/cache-magento@v9.4.1
           with:
             composer_cache_key: ${{ inputs.composer_cache_key && format('{0} | {1}', inputs.composer_cache_key, matrix.magento) || matrix.magento }}
             working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -164,7 +164,7 @@ jobs:
             COMPOSER_AUTH: ${{ secrets.composer_auth }}
             COMPOSER_MIRROR_PATH_REPOS: 1
 
-        - uses: graycoreio/github-actions-magento2/setup-di-compile@main
+        - uses: graycoreio/github-actions-magento2/setup-di-compile@v9.4.1
           with:
             path: ${{ steps.setup-magento.outputs.path }}
 
@@ -173,7 +173,7 @@ jobs:
       outputs:
         matrix: ${{ steps.supported-version.outputs.matrix }}
       steps:
-        - uses: graycoreio/github-actions-magento2/supported-version@main
+        - uses: graycoreio/github-actions-magento2/supported-version@v9.4.1
           id: supported-version
           with:
             kind: latest
@@ -194,11 +194,11 @@ jobs:
           tools: composer:v${{ matrix.composer }}
           coverage: none
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@main
+      - uses: graycoreio/github-actions-magento2/cache-magento@v9.4.1
         with:
           composer_cache_key: ${{ inputs.composer_cache_key && format('{0} | {1}', inputs.composer_cache_key, matrix.magento) || matrix.magento }}
 
-      - uses: graycoreio/github-actions-magento2/coding-standard@main
+      - uses: graycoreio/github-actions-magento2/coding-standard@v9.4.1
         with:
           path: ${{ inputs.path }}
           composer_auth: ${{ secrets.composer_auth }}
@@ -219,12 +219,12 @@ jobs:
           tools: composer:v${{ matrix.composer }}
           coverage: none
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@main
+      - uses: graycoreio/github-actions-magento2/cache-magento@v9.4.1
         with:
           composer_cache_key: ${{ inputs.composer_cache_key && format('{0} | {1}', inputs.composer_cache_key, matrix.magento) || matrix.magento }}
 
       ## The extension's own requirements hit the same blocked advisories a Magento install does.
-      - uses: graycoreio/github-actions-magento2/fix-magento-install@main
+      - uses: graycoreio/github-actions-magento2/fix-magento-install@v9.4.1
         with:
           magento_directory: ${{ inputs.path }}
 
@@ -234,7 +234,7 @@ jobs:
         env:
           COMPOSER_AUTH: ${{ secrets.composer_auth }}
 
-      - uses: graycoreio/github-actions-magento2/phpstan@main
+      - uses: graycoreio/github-actions-magento2/phpstan@v9.4.1
         with:
           working-directory: ${{ inputs.path }}
           error_format: github
@@ -251,7 +251,7 @@ jobs:
       steps:
       - uses: actions/checkout@v7
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@main
+      - uses: graycoreio/github-actions-magento2/setup-magento@v9.4.1
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
@@ -261,7 +261,7 @@ jobs:
           magento_repository: ${{ matrix.repository || inputs.magento_repository }}
           composer_auth: ${{ secrets.composer_auth }}
 
-      - uses: graycoreio/github-actions-magento2/require-extension@main
+      - uses: graycoreio/github-actions-magento2/require-extension@v9.4.1
         id: require-extension
         with:
           path: ${{ steps.setup-magento.outputs.path }}
@@ -269,7 +269,7 @@ jobs:
           extra_requirements: ${{ inputs.extra_requirements }}
           composer_auth: ${{ secrets.composer_auth }}
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@main
+      - uses: graycoreio/github-actions-magento2/cache-magento@v9.4.1
         with:
           composer_cache_key: ${{ inputs.composer_cache_key && format('{0} | {1}', inputs.composer_cache_key, matrix.magento) || matrix.magento }}
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -282,7 +282,7 @@ jobs:
           COMPOSER_AUTH: ${{ secrets.composer_auth }}
           COMPOSER_MIRROR_PATH_REPOS: 1
 
-      - uses: graycoreio/github-actions-magento2/get-magento-version@main
+      - uses: graycoreio/github-actions-magento2/get-magento-version@v9.4.1
         id: magento-version
         with:
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -346,7 +346,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@main
+      - uses: graycoreio/github-actions-magento2/setup-magento@v9.4.1
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
@@ -356,7 +356,7 @@ jobs:
           magento_repository: ${{ matrix.repository || inputs.magento_repository }}
           composer_auth: ${{ secrets.composer_auth }}
 
-      - uses: graycoreio/github-actions-magento2/require-extension@main
+      - uses: graycoreio/github-actions-magento2/require-extension@v9.4.1
         id: require-extension
         with:
           path: ${{ steps.setup-magento.outputs.path }}
@@ -364,7 +364,7 @@ jobs:
           extra_requirements: ${{ inputs.extra_requirements }}
           composer_auth: ${{ secrets.composer_auth }}
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@main
+      - uses: graycoreio/github-actions-magento2/cache-magento@v9.4.1
         with:
           composer_cache_key: ${{ inputs.composer_cache_key && format('{0} | {1}', inputs.composer_cache_key, matrix.magento) || matrix.magento }}
           working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -377,13 +377,13 @@ jobs:
           COMPOSER_AUTH: ${{ secrets.composer_auth }}
           COMPOSER_MIRROR_PATH_REPOS: 1
 
-      - uses: graycoreio/github-actions-magento2/setup-install@main
+      - uses: graycoreio/github-actions-magento2/setup-install@v9.4.1
         with:
           services: ${{ toJSON(matrix.services) }}
           path: ${{ steps.setup-magento.outputs.path }}
           container_id: ${{ job.services['php-fpm'].id }}
 
-      - uses: graycoreio/github-actions-magento2/configure-service-nginx@main
+      - uses: graycoreio/github-actions-magento2/configure-service-nginx@v9.4.1
         with:
           container_id: ${{ job.services.nginx.id }}
           magento_path: _ghamagento
@@ -405,7 +405,7 @@ jobs:
 
       ## Opt-in via `.github/check-extension.json` -> jobs.e2e-test.disable_admin_2fa: true.
       ## Magento has no config flag that turns admin 2FA off, so the modules have to go.
-      - uses: graycoreio/github-actions-magento2/run-magento-command@main
+      - uses: graycoreio/github-actions-magento2/run-magento-command@v9.4.1
         if: ${{ steps.store.outputs.tfa_modules != '' && fromJSON(needs.compute_resolved.outputs.resolved)['e2e-test'].disable_admin_2fa == true }}
         with:
           container_id: ${{ job.services['php-fpm'].id }}
@@ -413,14 +413,14 @@ jobs:
           command: module:disable ${{ steps.store.outputs.tfa_modules }}
 
       ## One admin page opens more sessions at once than the default lock limit of 6 allows.
-      - uses: graycoreio/github-actions-magento2/run-magento-command@main
+      - uses: graycoreio/github-actions-magento2/run-magento-command@v9.4.1
         if: ${{ matrix.services.valkey || matrix.services.redis }}
         with:
           container_id: ${{ job.services['php-fpm'].id }}
           path: ${{ steps.setup-magento.outputs.path }}
           command: setup:config:set -n --session-save-redis-max-concurrency=20
 
-      - uses: graycoreio/github-actions-magento2/run-magento-command@main
+      - uses: graycoreio/github-actions-magento2/run-magento-command@v9.4.1
         if: steps.store.outputs.profile != ''
         with:
           container_id: ${{ job.services['php-fpm'].id }}
@@ -429,7 +429,7 @@ jobs:
 
       ## Secret URL keys 302 a bare admin route to the dashboard, a second login ends a
       ## saved admin session, and the captcha locks the account after three bad logins.
-      - uses: graycoreio/github-actions-magento2/run-magento-command@main
+      - uses: graycoreio/github-actions-magento2/run-magento-command@v9.4.1
         with:
           container_id: ${{ job.services['php-fpm'].id }}
           path: ${{ steps.setup-magento.outputs.path }}

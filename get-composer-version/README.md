@@ -26,7 +26,7 @@ jobs:
     name: A job to compute an installed Composer version.
     steps:
       - uses: actions/checkout@v6
-      - uses: graycoreio/github-actions-magento2/get-composer-version@v9.4.0
+      - uses: graycoreio/github-actions-magento2/get-composer-version@v9.4.1
         id: get-composer-version
       - run: echo version ${{ steps.get-composer-version.outputs.version }}
         shell: bash

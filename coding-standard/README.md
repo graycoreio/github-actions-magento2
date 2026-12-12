@@ -37,7 +37,7 @@ jobs:
         tools: composer:v2
         coverage: none
 
-    - uses: graycoreio/github-actions-magento2/coding-standard@v9.4.0
+    - uses: graycoreio/github-actions-magento2/coding-standard@v9.4.1
       with:
         path: app/code # Optional, defaults to .
         version: 25 # Optional, will use the latest if omitted.

@@ -45,7 +45,7 @@ jobs:
 
     - run: composer install
 
-    - uses: graycoreio/github-actions-magento2/phpstan@v9.4.0
+    - uses: graycoreio/github-actions-magento2/phpstan@v9.4.1
       with:
         path: app/code # Optional, defaults to .
         level: 2 # Optional, defaults to 1.
