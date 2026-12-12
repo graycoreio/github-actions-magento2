@@ -29,12 +29,12 @@ jobs:
     outputs:
       resolved: ${{ steps.resolve.outputs.resolved }}
     steps:
-      - uses: graycoreio/github-actions-magento2/supported-version@v9.4.0
+      - uses: graycoreio/github-actions-magento2/supported-version@v9.4.1
         id: supported-version
         with:
           kind: currently-supported
 
-      - uses: graycoreio/github-actions-magento2/resolve-check-config@v9.4.0
+      - uses: graycoreio/github-actions-magento2/resolve-check-config@v9.4.1
         id: resolve
         with:
           kind: store

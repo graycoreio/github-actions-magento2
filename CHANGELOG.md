@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [9.4.1](https://github.com/graycoreio/github-actions-magento2/compare/v9.4.0...v9.4.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **fix-magento-install:** stop ignoring the laminas/laminas-filter advisory ([#399](https://github.com/graycoreio/github-actions-magento2/issues/399)) ([7dd8c45](https://github.com/graycoreio/github-actions-magento2/commit/7dd8c4554610d633099ab30d6812ae2b4d76fb92))
+
 ## [9.4.0](https://github.com/graycoreio/github-actions-magento2/compare/v9.3.0...v9.4.0) (2026-12-11)
 
 

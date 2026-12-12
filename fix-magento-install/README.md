@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v6
-    - uses: graycoreio/github-actions-magento2/fix-magento-install@v9.4.0
+    - uses: graycoreio/github-actions-magento2/fix-magento-install@v9.4.1
       with:
         magento_directory: path/to/magento
 ```

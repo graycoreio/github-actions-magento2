@@ -49,12 +49,12 @@ jobs:
     outputs:
       matrix: ${{ steps.supported-version.outputs.matrix }}
     steps:
-      - uses: graycoreio/github-actions-magento2/supported-version@v9.4.0
+      - uses: graycoreio/github-actions-magento2/supported-version@v9.4.1
         id: supported-version
 
   check-extension:
     needs: compute_matrix
-    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@v9.4.0
+    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@v9.4.1
     with:
       matrix: ${{ needs.compute_matrix.outputs.matrix }}
 ```
@@ -75,7 +75,7 @@ By default the matrix holds every Magento Open Source version Adobe currently su
 
 <!-- x-release-please-start-version -->
 ```yml
-      - uses: graycoreio/github-actions-magento2/supported-version@v9.4.0
+      - uses: graycoreio/github-actions-magento2/supported-version@v9.4.1
         id: supported-version
         with:
           kind: latest
@@ -90,7 +90,7 @@ If your extension requires packages from a private composer repository, pass you
 ```yml
   check-extension:
     needs: compute_matrix
-    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@v9.4.0
+    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@v9.4.1
     with:
       matrix: ${{ needs.compute_matrix.outputs.matrix }}
     secrets:

@@ -45,7 +45,7 @@ on:
 
 jobs:
   check-store:
-    uses: graycoreio/github-actions-magento2/.github/workflows/check-store.yaml@v9.4.0
+    uses: graycoreio/github-actions-magento2/.github/workflows/check-store.yaml@v9.4.1
     secrets:
       composer_auth: ${{ secrets.COMPOSER_AUTH }}
 ```
@@ -65,7 +65,7 @@ If the coding standard fails on code you already have, add a `phpcs.xml` that fi
 ```yml
 jobs:
   check-store:
-    uses: graycoreio/github-actions-magento2/.github/workflows/check-store.yaml@v9.4.0
+    uses: graycoreio/github-actions-magento2/.github/workflows/check-store.yaml@v9.4.1
     with:
       path: src
     secrets:
@@ -93,7 +93,7 @@ jobs:
 
   check-store:
     needs: build
-    uses: graycoreio/github-actions-magento2/.github/workflows/check-store.yaml@v9.4.0
+    uses: graycoreio/github-actions-magento2/.github/workflows/check-store.yaml@v9.4.1
     with:
       store_artifact_name: store
     secrets:

@@ -34,7 +34,7 @@ The `composer.lock` hash is derived from `working-directory/composer.lock` using
 
 <!-- x-release-please-start-version -->
 ```yml
-- uses: graycoreio/github-actions-magento2/cache-magento@v9.4.0
+- uses: graycoreio/github-actions-magento2/cache-magento@v9.4.1
   with:
     composer_cache_key: ${{ inputs.composer_cache_key }}
 ```
@@ -44,13 +44,13 @@ The `composer.lock` hash is derived from `working-directory/composer.lock` using
 
 <!-- x-release-please-start-version -->
 ```yml
-- uses: graycoreio/github-actions-magento2/setup-magento@v9.4.0
+- uses: graycoreio/github-actions-magento2/setup-magento@v9.4.1
   id: setup-magento
   with:
     mode: extension # or store
     # ...
 
-- uses: graycoreio/github-actions-magento2/cache-magento@v9.4.0
+- uses: graycoreio/github-actions-magento2/cache-magento@v9.4.1
   with:
     composer_cache_key: ${{ inputs.composer_cache_key }}
     working-directory: ${{ steps.setup-magento.outputs.path }}
@@ -74,7 +74,7 @@ As such, use `stamp: true` when `composer.lock` is stable across most runs — a
 >
 > <!-- x-release-please-start-version -->
 > ```yml
-> - uses: graycoreio/github-actions-magento2/cache-magento@v9.4.0
+> - uses: graycoreio/github-actions-magento2/cache-magento@v9.4.1
 >   with:
 >     stamp: ${{ github.actor != 'dependabot[bot]' }}
 > ```

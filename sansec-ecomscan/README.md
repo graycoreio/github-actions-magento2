@@ -29,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: graycoreio/github-actions-magento2/sansec-ecomscan@v9.4.0
+      - uses: graycoreio/github-actions-magento2/sansec-ecomscan@v9.4.1
         with:
           license: ${{ secrets.SANSEC_LICENSE_KEY }}
 ```
