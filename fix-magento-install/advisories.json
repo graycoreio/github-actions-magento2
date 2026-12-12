@@ -30,10 +30,5 @@
     "reason": "No patched predis/predis 2.x: https://github.com/predis/predis/security/advisories/GHSA-v32q-pmmw-cf38",
     "magento": ">=2.4.9",
     "mage-os": ">=3.0.0"
-  },
-  {
-    "id": "PKSA-xn7j-m1zk-v6f1",
-    "package": "laminas/laminas-filter",
-    "reason": "No patched laminas/laminas-filter 2.x: https://github.com/laminas/laminas-filter/security/advisories/GHSA-322h-373j-vqfm"
   }
 ]
