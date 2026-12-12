@@ -6,6 +6,7 @@ export const KNOWN_KINDS = {
     'latest': true,
     'custom': true,
     'usable': true,
+    'preview': true,
     'nightly': true,
     'recent': true,
     'all': true,

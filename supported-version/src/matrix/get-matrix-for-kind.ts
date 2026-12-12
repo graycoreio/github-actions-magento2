@@ -5,6 +5,7 @@ import nightlyJson from '../kind/special-versions/nightly.json';
 import { getDayBefore } from '../nightly/get-day-before';
 import { getCurrentlySupportedVersions } from "../kind/get-currently-supported";
 import { getUsableVersions } from "../kind/get-usable";
+import { onlyReleased } from "../kind/get-released";
 import { amendMatrixForNext } from "../nightly/amend-matrix-for-next";
 import { getRecentVersions } from "../kind/recent";
 import { addRepositories } from "./add-repositories";
@@ -30,11 +31,13 @@ const getMatrixForKindWithoutRepositories = (kind: string, project: string, vers
         case 'currently-supported':
           return getMatrixForVersions(project, getCurrentlySupportedVersions(project, new Date()));
         case 'usable':
+          return getMatrixForVersions(project, onlyReleased(project, getUsableVersions(project), new Date()));
+        case 'preview':
           return getMatrixForVersions(project, getUsableVersions(project));
         case 'nightly':
           return amendMatrixForNext(getMatrixForVersions(project, nightlyJson[project as keyof typeof nightlyJson]), NIGHTLY_REPOSITORY, getDayBefore());
         case 'all':
-          return getMatrixForVersions(project, Object.keys(getIndividualVersionsForProject(project)));
+          return getMatrixForVersions(project, onlyReleased(project, Object.keys(getIndividualVersionsForProject(project)), new Date()));
         case 'custom':
           return getMatrixForVersions(project, versions.split(","))
         case 'recent':
