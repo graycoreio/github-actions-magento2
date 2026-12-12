@@ -209,3 +209,11 @@ describe('getMatrixForKind repository', () => {
         expect(result.include[0].repository).toBeUndefined();
     });
 })
+
+describe('getMatrixForKind for `preview`', () => {
+    it.each(["mage-os", "mage-os-minimal", "magento-open-source", "ecosystem"])('holds every `usable` version of %s', (project) => {
+        const preview = getMatrixForKind("preview", project).magento;
+
+        expect(preview).toEqual(expect.arrayContaining(getMatrixForKind("usable", project).magento));
+    });
+});

@@ -1,10 +1,11 @@
 import { PackageMatrixVersion } from "../matrix/matrix-type";
 import { compareVersions, isRange, satisfiesRange } from "./compare-versions";
 import { getIndividualVersionsForProject, getNextVersionsForProject } from "./get-versions-for-project";
+import { isReleased } from "./is-released";
 
-const getReleasedVersionsOfPackage = (project: string, packageName: string): [string, PackageMatrixVersion][] =>
+const getReleasedVersionsOfPackage = (project: string, packageName: string, date: Date): [string, PackageMatrixVersion][] =>
     Object.entries(getIndividualVersionsForProject(project))
-        .filter(([name]) => name.startsWith(`${packageName}:`))
+        .filter(([name, entry]) => name.startsWith(`${packageName}:`) && isReleased(entry, date))
         .map(([name, entry]): [string, PackageMatrixVersion] => [name.slice(packageName.length + 1), entry]);
 
 const getNewest = (versions: [string, PackageMatrixVersion][]): PackageMatrixVersion | undefined =>
@@ -20,13 +21,15 @@ const withoutUpstream = (entry: PackageMatrixVersion): PackageMatrixVersion => {
 }
 
 /**
- * Resolves a version name to the stack it runs on. Besides a released version, a name can be:
+ * Resolves a version name to the stack it runs on. Besides a specified version, a name can be:
  *
  * - `<package>`: the newest release of the package
  * - `<package>:<range>`: the newest release inside a range, e.g. `>=2.4.6 <2.4.7`
  * - `<package>:next`: the version under development
+ *
+ * A version specified ahead of its release only resolves by its own name until `date` reaches its release.
  */
-export const resolveVersion = (project: string, name: string): PackageMatrixVersion | undefined => {
+export const resolveVersion = (project: string, name: string, date: Date = new Date()): PackageMatrixVersion | undefined => {
     const individual = getIndividualVersionsForProject(project);
     if (individual[name] !== undefined) {
         return individual[name];
@@ -35,7 +38,7 @@ export const resolveVersion = (project: string, name: string): PackageMatrixVers
     const separator = name.indexOf(':');
     const packageName = separator === -1 ? name : name.slice(0, separator);
     const constraint = separator === -1 ? '' : name.slice(separator + 1);
-    const released = getReleasedVersionsOfPackage(project, packageName);
+    const released = getReleasedVersionsOfPackage(project, packageName, date);
 
     if (constraint === 'next') {
         const next = getNextVersionsForProject(project)[name];
