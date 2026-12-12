@@ -175,6 +175,9 @@ describe('getCurrentlySupportedVersions for mage-os', () => {
         ['2026-12-01T00:00:01Z', 'Release of 4.1.0', [
             'mage-os/project-community-edition:4.1.0',
         ]],
+        ['2026-12-11T00:00:01Z', 'Release of 4.2.0', [
+            'mage-os/project-community-edition:4.2.0',
+        ]],
         ])(
         'supportedVersions for %s',
         (date, description ,result) => {
@@ -197,6 +200,9 @@ describe('getCurrentlySupportedVersions for mage-os-minimal', () => {
         ]],
         ['2026-12-01T00:00:01Z', 'Release of 4.1.0', [
             'mage-os/project-minimal-edition:4.1.0',
+        ]],
+        ['2026-12-11T00:00:01Z', 'Release of 4.2.0', [
+            'mage-os/project-minimal-edition:4.2.0',
         ]],
         ])(
         'supportedVersions for %s',
