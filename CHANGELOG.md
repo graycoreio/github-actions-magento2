@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [9.5.0](https://github.com/graycoreio/github-actions-magento2/compare/v9.4.1...v9.5.0) (2026-12-13)
+
+
+### Features
+
+* **supported-version:** add Mage-OS 4.2.0 (Magento 2.4.9) ([#402](https://github.com/graycoreio/github-actions-magento2/issues/402)) ([d780872](https://github.com/graycoreio/github-actions-magento2/commit/d7808725da8b917d33647aad510ae382357bfe96))
+* **supported-version:** hide versions until their release date ([#404](https://github.com/graycoreio/github-actions-magento2/issues/404)) ([8b9910c](https://github.com/graycoreio/github-actions-magento2/commit/8b9910ce845288a0b84bafc222fa922c6a59e8dd))
+
 ## [9.4.1](https://github.com/graycoreio/github-actions-magento2/compare/v9.4.0...v9.4.1) (2026-12-12)
 
 
