@@ -12,6 +12,11 @@ inputs:
     default: "."
     description: "Path to the extension checkout, relative to the workspace."
 
+  stage:
+    required: false
+    default: "false"
+    description: "Copy the checkout to RUNNER_TEMP and require an isolated, non-symlinked path repository."
+
   extra_requirements:
     required: false
     default: ""
@@ -25,6 +30,10 @@ outputs:
   package_name:
     description: "The Composer package name of the extension."
     value: ${{ steps.package.outputs.name }}
+
+  staging_path:
+    description: "Absolute staging directory when stage is true, otherwise empty."
+    value: ${{ steps.stage.outputs.staging_path }}
 
 runs:
   using: "composite"
@@ -57,7 +66,7 @@ runs:
         PACKAGE_NAME: ${{ steps.package.outputs.name }}
 
     - name: Add extension repository
-      if: steps.locked.outputs.version == ''
+      if: inputs.stage != 'true' && steps.locked.outputs.version == ''
       shell: bash
       working-directory: ${{ inputs.path }}
       run: composer config repositories.local path "$EXTENSION_PATH"
@@ -65,7 +74,7 @@ runs:
         EXTENSION_PATH: ${{ github.workspace }}/${{ inputs.extension_path }}
 
     - name: Add extension repository as the locked version
-      if: steps.locked.outputs.version != ''
+      if: inputs.stage != 'true' && steps.locked.outputs.version != ''
       shell: bash
       working-directory: ${{ inputs.path }}
       run: |
@@ -77,6 +86,18 @@ runs:
         EXTENSION_PATH: ${{ github.workspace }}/${{ inputs.extension_path }}
         PACKAGE_NAME: ${{ steps.package.outputs.name }}
         VERSION: ${{ steps.locked.outputs.version }}
+
+    - name: Stage extension checkout
+      id: stage
+      if: inputs.stage == 'true'
+      shell: bash
+      run: php "$ACTION_PATH/prepare.php"
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        MAGENTO_DIRECTORY: ${{ inputs.path }}
+        SOURCE_FOLDER: ${{ github.workspace }}/${{ inputs.extension_path }}
+        LOCKED_VERSION: ${{ steps.locked.outputs.version }}
+        COMPOSER_AUTH: ${{ inputs.composer_auth }}
 
     - name: Require extension
       shell: bash

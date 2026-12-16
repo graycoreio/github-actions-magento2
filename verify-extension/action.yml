@@ -1,0 +1,45 @@
+name: "Verify Magento extension"
+author: "Graycore"
+description: "Prove installed extension provenance, checkout file equality, and Magento module registration."
+
+inputs:
+  path:
+    required: true
+    description: "Path to the Magento root directory."
+
+  staging_path:
+    required: true
+    description: "Staging directory returned by require-extension."
+
+  extension_path:
+    required: false
+    default: "."
+    description: "Path to the extension checkout, relative to the workspace."
+
+outputs:
+  package_path:
+    description: "Absolute installed package directory."
+    value: ${{ steps.proof.outputs.package_path }}
+
+  module_name:
+    description: "Registered module names, comma-separated for multi-module packages, or empty."
+    value: ${{ steps.proof.outputs.module_name }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Prove installed extension matches the checkout
+      id: proof
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        MAGENTO_DIRECTORY: ${{ inputs.path }}
+        STAGING_PATH: ${{ inputs.staging_path }}
+        SOURCE_FOLDER: ${{ github.workspace }}/${{ inputs.extension_path }}
+      run: |
+        php -r 'if (PHP_VERSION_ID < 80100) { fwrite(STDERR, "::error::verify-extension requires PHP 8.1 or newer.\n"); exit(1); }'
+        php "$ACTION_PATH/proof.php" "$MAGENTO_DIRECTORY" "$SOURCE_FOLDER" "$STAGING_PATH"
+
+branding:
+  icon: "check-circle"
+  color: "gray-dark"
