@@ -1,0 +1,7 @@
+{
+  "name": "fixture/static-check-invalid-composer",
+  "description": "Static check fixture",
+  "type": "library",
+  "license": "MIT",
+  "prefer-stable": "invalid"
+}

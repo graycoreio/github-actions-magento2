@@ -1,0 +1,6 @@
+{
+  "name": "fixture/static-check-theme-comment",
+  "description": "Metadata mismatch fixture",
+  "type": "magento2-module",
+  "license": "MIT"
+}

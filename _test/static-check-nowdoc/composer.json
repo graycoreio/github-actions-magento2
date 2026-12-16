@@ -1,0 +1,6 @@
+{
+  "name": "fixture/static-check-nowdoc",
+  "description": "Static check fixture",
+  "type": "magento2-module",
+  "license": "MIT"
+}

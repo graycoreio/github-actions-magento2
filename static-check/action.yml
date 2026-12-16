@@ -1,0 +1,38 @@
+name: Static Check
+description: Validate Composer metadata, Magento module registrations and PHP syntax without installing Magento.
+inputs:
+  path:
+    description: Directory containing the extension.
+    required: false
+    default: .
+  checks:
+    description: Comma-separated checks (validate, metadata, lint).
+    required: false
+    default: validate,metadata,lint
+  composer_validate_args:
+    description: Whitespace-separated arguments passed to composer validate (no shell expansion).
+    required: false
+    default: --no-check-lock
+outputs:
+  log_file:
+    description: Absolute path to the complete checker output, including on failure.
+    value: ${{ steps.check.outputs.log_file }}
+runs:
+  using: composite
+  steps:
+    - name: Run static checks
+      id: check
+      shell: bash
+      env:
+        SOURCE_FOLDER: ${{ inputs.path }}
+        CHECKS: ${{ inputs.checks }}
+        COMPOSER_VALIDATE_ARGS: ${{ inputs.composer_validate_args }}
+        STATIC_CHECK_ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        log_file=$(mktemp "${RUNNER_TEMP}/static-check.XXXXXX")
+        printf 'log_file=%s\n' "$log_file" >> "$GITHUB_OUTPUT"
+        bash "${STATIC_CHECK_ACTION_PATH}/check.sh" 2>&1 | tee "$log_file"
+branding:
+  icon: check-circle
+  color: green

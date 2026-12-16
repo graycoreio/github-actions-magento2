@@ -1,0 +1,6 @@
+{
+  "name": "fixture/static-check-syntax",
+  "description": "Static check fixture",
+  "type": "library",
+  "license": "MIT"
+}

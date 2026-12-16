@@ -1,0 +1,183 @@
+name: Static Check Test
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - 'static-check/**'
+      - '.github/workflows/_internal-static-check.yaml'
+      - '_test/demo-package/**'
+      - '_test/static-check-*/**'
+      - '!**/*.md'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'static-check/**'
+      - '.github/workflows/_internal-static-check.yaml'
+      - '_test/demo-package/**'
+      - '_test/static-check-*/**'
+      - '!**/*.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: static-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  passing:
+    if: "!startsWith(github.head_ref, 'release-please')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        fixture: [demo-package, static-check-library, static-check-multiple, static-check-alias, static-check-instance, static-check-unknown-registrar, static-check-heredoc, static-check-nowdoc, static-check-depth]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          extensions: simplexml
+          coverage: none
+      - uses: ./static-check
+        id: check
+        with:
+          path: _test/${{ matrix.fixture }}
+      - name: Assert all checks passed
+        env:
+          LOG_FILE: ${{ steps.check.outputs.log_file }}
+        run: |
+          set -euo pipefail
+          for check in validate metadata lint; do
+            grep -Fxq "${check}: PASS" "$LOG_FILE"
+          done
+          if grep -Fq ': FAIL' "$LOG_FILE"; then exit 1; fi
+
+      - name: Check selection and diagnostic edge cases
+        if: matrix.fixture == 'static-check-library'
+        run: bash static-check/test.sh
+
+      - name: Run duplicate lint selection
+        if: matrix.fixture == 'static-check-library'
+        uses: ./static-check
+        id: duplicate-lint
+        with:
+          path: _test/static-check-library
+          checks: lint,,lint
+      - name: Assert duplicate lint runs once
+        if: matrix.fixture == 'static-check-library'
+        env:
+          LOG_FILE: ${{ steps.duplicate-lint.outputs.log_file }}
+        run: |
+          set -euo pipefail
+          test "$(grep -c '^lint:' "$LOG_FILE")" = 1
+          grep -Fxq 'lint: PASS' "$LOG_FILE"
+          if grep -Eq '^(validate|metadata):' "$LOG_FILE"; then exit 1; fi
+
+  failing:
+    if: "!startsWith(github.head_ref, 'release-please')"
+    name: failing (${{ matrix.fixture }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - fixture: mismatch
+            check: metadata
+            file: etc/module.xml
+            message: 'Module Fixture_Declared has no matching ComponentRegistrar::MODULE registration in registration.php'
+          - fixture: syntax
+            check: lint
+            file: broken.phtml
+            message: 'Parse error:'
+          - fixture: invalid-composer
+            check: validate
+            file: composer.json
+            message: 'does not match the expected JSON schema'
+          - fixture: alias-prefix
+            check: metadata
+            file: etc/module.xml
+            message: 'Module Acme_Foo has no matching ComponentRegistrar::MODULE registration in registration.php'
+          - fixture: theme-comment
+            check: metadata
+            file: etc/module.xml
+            message: 'Module Acme_Foo has no matching ComponentRegistrar::MODULE registration in registration.php'
+          - fixture: theme-unrelated
+            check: metadata
+            file: etc/module.xml
+            message: 'Module Acme_Foo has no matching ComponentRegistrar::MODULE registration in registration.php'
+          - fixture: no-call
+            check: metadata
+            file: etc/module.xml
+            message: 'Module Acme_Foo has no matching ComponentRegistrar::MODULE registration in registration.php'
+          - fixture: shadowed
+            check: metadata
+            file: etc/module.xml
+            message: 'Module Acme_Foo has no matching ComponentRegistrar::MODULE registration in registration.php'
+          - fixture: invalid-declaration
+            check: metadata
+            file: etc/module.xml
+            message: 'invalid module declaration'
+          - fixture: missing-composer
+            check: validate
+            second_check: metadata
+            file: composer.json
+            message: 'FAIL (composer.json: missing file)'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          extensions: simplexml
+          coverage: none
+      - uses: ./static-check
+        id: check
+        continue-on-error: true
+        with:
+          path: _test/static-check-${{ matrix.fixture }}
+      - name: Assert intended failure and file diagnostics
+        env:
+          OUTCOME: ${{ steps.check.outcome }}
+          LOG_FILE: ${{ steps.check.outputs.log_file }}
+          FIXTURE: ${{ matrix.fixture }}
+          FAILED_CHECK: ${{ matrix.check }}
+          FAILED_FILE: ${{ matrix.file }}
+          SECOND_FAILED_CHECK: ${{ matrix.second_check }}
+          EXPECTED_MESSAGE: ${{ matrix.message }}
+        run: |
+          set -euo pipefail
+          test "$OUTCOME" = failure
+          grep -Fq "$FAILED_FILE" "$LOG_FILE"
+          for check in validate metadata lint; do
+            expected=PASS
+            if [[ "$check" == "$FAILED_CHECK" || "$check" == "$SECOND_FAILED_CHECK" ]]; then expected=FAIL; fi
+            if [[ "$SECOND_FAILED_CHECK" != '' && "$expected" == FAIL ]]; then
+              grep -Fxq "${check}: FAIL (composer.json: missing file)" "$LOG_FILE"
+            else
+              grep -Fxq "${check}: ${expected}" "$LOG_FILE"
+            fi
+          done
+          grep -Fq "$EXPECTED_MESSAGE" "$LOG_FILE"
+          if [[ "$FAILED_CHECK" == metadata ]]; then
+            grep -Fq "::error file=_test/static-check-${FIXTURE}/etc/module.xml,line=1::${EXPECTED_MESSAGE}" "$LOG_FILE"
+          fi
+          if [[ "$FIXTURE" == invalid-declaration ]]; then
+            grep -Fq '::error file=_test/static-check-invalid-declaration/Second/etc/module.xml,line=1::Module Acme_Missing has no matching ComponentRegistrar::MODULE registration in registration.php' "$LOG_FILE"
+          fi
+          if [[ "$FAILED_CHECK" == validate ]]; then
+            grep -Eq "^::error file=_test/static-check-${FIXTURE}/composer.json::" "$LOG_FILE"
+          fi
+          if [[ "$FAILED_CHECK" == lint ]]; then
+            grep -Eq '^::error file=_test/static-check-syntax/broken.phtml,line=1::' "$LOG_FILE"
+            grep -Eq '^::error file=_test/static-check-syntax/nested templates/also-broken.phtml,line=2::' "$LOG_FILE"
+          fi

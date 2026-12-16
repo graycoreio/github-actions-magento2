@@ -1,0 +1,6 @@
+{
+  "name": "fixture/static-check-depth",
+  "description": "Static check fixture",
+  "type": "magento2-module",
+  "license": "MIT"
+}
