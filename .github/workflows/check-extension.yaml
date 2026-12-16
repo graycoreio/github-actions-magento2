@@ -42,6 +42,18 @@ on:
         default: ""
         description: "Newline-separated packages to require alongside the extension, e.g. `symfony/mailer:8.0.0 as 7.3.0` to test against a dependency the platform pins lower."
 
+    coding_standard_changed_files_only:
+        type: boolean
+        required: false
+        default: false
+        description: "Check only changed PHP/PHTML files in the coding-standard job."
+
+    coding_standard_base_ref:
+        type: string
+        required: false
+        default: ""
+        description: "Optional Git comparison base for changed-file coding-standard checks."
+
   secrets:
     composer_auth:
       required: false
@@ -187,6 +199,9 @@ jobs:
           fail-fast: ${{ inputs.fail-fast }}
       steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          persist-credentials: true
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -201,6 +216,8 @@ jobs:
       - uses: graycoreio/github-actions-magento2/coding-standard@main
         with:
           path: ${{ inputs.path }}
+          changed_files_only: ${{ inputs.coding_standard_changed_files_only }}
+          base_ref: ${{ inputs.coding_standard_base_ref }}
           composer_auth: ${{ secrets.composer_auth }}
 
     phpstan:

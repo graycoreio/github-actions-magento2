@@ -20,7 +20,7 @@ Checking a whole store instead? Use [MageCheck Store](./check-store.md).
 | --------------------- | --------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `unit-test-extension` | yes             | each version        | Runs PHPUnit on `Test/Unit` with Magento's `dev/tests/unit/phpunit.xml.dist`.                                                                                                                                                                  |
 | `compile-extension`   | yes             | each version        | Runs `bin/magento setup:di:compile` with your extension installed.                                                                                                                                                                             |
-| `coding-standard`     | yes             | latest version only | Runs the [Magento Coding Standard](https://github.com/magento/magento-coding-standard). Uses your `phpcs.xml` (or `.phpcs.xml`, `phpcs.xml.dist`, `.phpcs.xml.dist`) if one exists, otherwise the whole `Magento2` ruleset.                     |
+| [`coding-standard`](#coding-standard) | yes             | latest version only | Runs the [Magento Coding Standard](https://github.com/magento/magento-coding-standard). Uses your `phpcs.xml` (or `.phpcs.xml`, `phpcs.xml.dist`, `.phpcs.xml.dist`) if one exists, otherwise the whole `Magento2` ruleset.                     |
 | `phpstan`             | no              | latest version only | Runs [PHPStan](../../phpstan/README.md). Uses your [`phpstan.neon`](https://phpstan.org/config-reference) (or `phpstan.neon.dist`, `phpstan.dist.neon`) if one exists, otherwise a generated config at level 1.                                |
 | `integration_test`    | yes             | each version        | Runs PHPUnit on `Test/Integration` with Magento's integration test framework, against a real database, search engine, queue and cache. When it fails, Magento's sandbox directory is uploaded as an artifact named `sandbox-data-<version>`.   |
 | `e2e-test`            | no              | each version        | See [E2E Tests](#e2e-tests).                                                                                                                                                                                                                   |
@@ -111,6 +111,8 @@ Defined in [check-extension.yaml](../../.github/workflows/check-extension.yaml).
 | composer_cache_key | A label inside the composer cache's name. Change it to any other value to force a fresh composer download.                                      | false    | ""                          |
 | stamp              | Cache the `vendor/` directory in addition to the Composer download cache                                                                        | false    | false                       |
 | extra_requirements | Newline-separated packages to require alongside the extension, see [Extra requirements](#extra-requirements)                                    | false    | ""                          |
+| coding_standard_changed_files_only | Check changed PHP/PHTML files only; see [Coding standard](#coding-standard). | false | false |
+| coding_standard_base_ref | Optional comparison base for changed-file checks; see [Coding standard](#coding-standard). | false | "" |
 
 ### Extra requirements
 
@@ -162,6 +164,25 @@ To turn checks on or off, add an optional `.github/check-extension.json` file to
 The `$schema` line gives autocompletion and inline validation in editors that support it. Every option is described in [`check-extension.schema.json`](../../resolve-check-config/check-extension.schema.json).
 
 Every other `jobs` snippet on this page adds its keys to the `jobs` object of this same file. It stays in the repository's `.github/` folder, even when `path` is set.
+
+## Coding standard
+
+The coding-standard job accepts two optional workflow inputs:
+
+| Input | Type | Default | Description |
+| --- | --- | --- | --- |
+| `coding_standard_changed_files_only` | boolean | `false` | Restrict checks to changed PHP/PHTML files under `path`. |
+| `coding_standard_base_ref` | string | `''` | Override the event comparison base; only used in changed-file mode. |
+
+```yml
+    with:
+      matrix: ${{ needs.compute_matrix.outputs.matrix }}
+      coding_standard_changed_files_only: true
+```
+
+The job retains a depth-one checkout with credentials available for fetching a missing comparison base from `origin`. The action fetches only a missing base, adding `--depth=1` only when the repository is shallow, without terminal prompts. Default PR merge checkouts, including forks, use the merge commit's first parent when shallow history prevents finding a merge base. PR head checkouts may need full history. Unavailable history produces a warning and a full check; an empty selection skips PHPCS successfully.
+
+Without these inputs, existing ruleset `<file>` scope and full-check behavior are unchanged. See [changed-file selection](../../coding-standard/README.md#check-changed-files-only) for event handling, valid refs, fetch credentials and ruleset exclusion limitations. JSON configuration continues to control whether this job runs.
 
 ## E2E Tests
 

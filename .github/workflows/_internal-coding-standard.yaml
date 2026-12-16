@@ -8,6 +8,7 @@ on:
     - "_test/demo-package/**"
     - ".github/workflows/_internal-coding-standard.yaml"
     - "coding-standard/**"
+    - "_test/coding-standard-*/**"
     - "!**/*.md"
   pull_request:
     branches:
@@ -16,6 +17,7 @@ on:
     - "_test/demo-package/**"
     - ".github/workflows/_internal-coding-standard.yaml"
     - "coding-standard/**"
+    - "_test/coding-standard-*/**"
     - "!**/*.md"
   workflow_dispatch:
     inputs:
@@ -30,10 +32,14 @@ on:
         description: Path to run the coding standard on.
         required: true
 
+permissions:
+  contents: read
+
 jobs:
   compute_matrix:
     if: "!startsWith(github.head_ref, 'release-please')"
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       matrix: ${{ steps.supported-version.outputs.matrix }}
     steps:
@@ -50,6 +56,7 @@ jobs:
       matrix: ${{ fromJSON(needs.compute_matrix.outputs.matrix) }}
       fail-fast: false
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -63,3 +70,437 @@ jobs:
         with:
           version: ${{ github.event.inputs.version || '*' }}
           path: ${{ github.event.inputs.path || '_test/demo-package' }}
+  changed-file-selection:
+    if: "!startsWith(github.head_ref, 'release-please')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Assert Git file selection and fallback behavior
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ACTION_ROOT="$(pwd)/coding-standard"
+          TEST_ROOT="$(mktemp -d)"
+          trap 'rm -rf "$TEST_ROOT"' EXIT
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          cd "$TEST_ROOT"
+          git init -q
+          git config user.name 'Coding Standard Test'
+          git config user.email 'coding-standard@example.invalid'
+          mkdir src
+          for file in modified.php renamed.php deleted.php; do
+            printf '<?php\n// original\n' > "src/$file"
+          done
+          git add .
+          git commit -qm base
+          export BASE_REF EVENT_NAME PR_BASE_SHA PR_HEAD_SHA PUSH_BEFORE
+          BASE_REF="$(git rev-parse HEAD)"
+          BASE_REF_ORIGINAL="$BASE_REF"
+          printf '<?php\n// modified\n' > src/modified.php
+          git mv src/renamed.php 'src/renamed file.phtml'
+          git rm -q src/deleted.php
+          printf '<?php\n' > src/added.php
+          printf '<?php\n' > outside.php
+          printf '// changed\n' > src/ignored.js
+          git add .
+          git commit -qm changes
+          PR_HEAD_SHA="$(git rev-parse HEAD)"
+          cd src
+          # shellcheck source=coding-standard/changed-files.sh
+          source "$ACTION_ROOT/changed-files.sh"
+          select_changed_files
+          printf '%s\n' "${FILES[@]}" | LC_ALL=C sort > "$TEST_ROOT/actual"
+          printf '%s\n' './added.php' './modified.php' './renamed file.phtml' > "$TEST_ROOT/expected"
+          diff -u "$TEST_ROOT/expected" "$TEST_ROOT/actual"
+          cat "$TEST_ROOT/actual"
+
+          PR_BASE_SHA="$BASE_REF"
+          BASE_REF=''
+          EVENT_NAME=pull_request
+          select_changed_files
+          printf '%s\n' "${FILES[@]}" | LC_ALL=C sort > "$TEST_ROOT/actual"
+          diff -u "$TEST_ROOT/expected" "$TEST_ROOT/actual"
+          EVENT_NAME=pull_request_target
+          select_changed_files
+          printf '%s\n' "${FILES[@]}" | LC_ALL=C sort > "$TEST_ROOT/actual"
+          diff -u "$TEST_ROOT/expected" "$TEST_ROOT/actual"
+          EVENT_NAME=push
+          PUSH_BEFORE="$PR_BASE_SHA"
+          select_changed_files
+          printf '%s\n' "${FILES[@]}" | LC_ALL=C sort > "$TEST_ROOT/actual"
+          diff -u "$TEST_ROOT/expected" "$TEST_ROOT/actual"
+          PUSH_BEFORE=0000000000000000000000000000000000000000
+          select_changed_files
+          test "${FILES[*]}" = '.'
+          EVENT_NAME=workflow_dispatch
+          select_changed_files
+          test "${FILES[*]}" = '.'
+          export MERGE_GROUP_BASE_SHA="$PR_BASE_SHA"
+          EVENT_NAME=merge_group
+          select_changed_files
+          printf '%s\n' "${FILES[@]}" | LC_ALL=C sort > "$TEST_ROOT/actual"
+          diff -u "$TEST_ROOT/expected" "$TEST_ROOT/actual"
+          for invalid in '-option' 'name:ref' 'space name' $'tab\tname' 'bad..ref' 'HEAD~1'; do
+            BASE_REF="$invalid"
+            select_changed_files > "$TEST_ROOT/invalid.log"
+            test "${FILES[*]}" = '.'
+            grep -F '::warning::Invalid base ref' "$TEST_ROOT/invalid.log"
+          done
+          BASE_REF=HEAD
+          select_changed_files
+          test "${#FILES[@]}" -eq 0
+
+          cd "$TEST_ROOT"
+          git branch remote-base "$PR_BASE_SHA"
+          git clone -q --bare . origin.git
+          git clone -q "file://$TEST_ROOT/origin.git" full
+          cd full/src
+          BASE_REF=remote-base
+          select_changed_files
+          printf '%s\n' "${FILES[@]}" | LC_ALL=C sort > "$TEST_ROOT/actual"
+          diff -u "$TEST_ROOT/expected" "$TEST_ROOT/actual"
+          test "$(git rev-parse --is-shallow-repository)" = false
+          BASE_REF="${PR_BASE_SHA:0:7}"
+          select_changed_files
+          printf '%s\n' "${FILES[@]}" | LC_ALL=C sort > "$TEST_ROOT/actual"
+          diff -u "$TEST_ROOT/expected" "$TEST_ROOT/actual"
+          cd "$TEST_ROOT"
+          git clone -q --depth=1 "file://$TEST_ROOT/origin.git" shallow
+          cd shallow/src
+          BASE_REF=remote-base
+          select_changed_files
+          printf '%s\n' "${FILES[@]}" | LC_ALL=C sort > "$TEST_ROOT/actual"
+          diff -u "$TEST_ROOT/expected" "$TEST_ROOT/actual"
+          test "$(git rev-parse --is-shallow-repository)" = true
+          BASE_REF=1111111111111111111111111111111111111111
+          select_changed_files
+          test "${FILES[*]}" = '.'
+
+          cd "$TEST_ROOT"
+          git checkout -qb pr-base "$PR_BASE_SHA"
+          printf '<?php\n// base advanced\n' > src/base-only.php
+          git add src/base-only.php
+          git commit -qm 'advance base'
+          base_tip="$(git rev-parse HEAD)"
+          git merge -q --no-ff -m 'PR merge' -
+          merge_sha="$(git rev-parse HEAD)"
+          pr_head="$(git rev-parse HEAD^2)"
+          git init -q --bare "$TEST_ROOT/pr-origin.git"
+          git push -q "$TEST_ROOT/pr-origin.git" "$base_tip:refs/heads/main" "$merge_sha:refs/pull/1/merge"
+          test -z "$(git --git-dir="$TEST_ROOT/pr-origin.git" for-each-ref --contains="$merge_sha" refs/heads)"
+          test -z "$(git --git-dir="$TEST_ROOT/pr-origin.git" for-each-ref --contains="$pr_head" refs/heads)"
+          mkdir "$TEST_ROOT/pr-shallow"
+          cd "$TEST_ROOT/pr-shallow"
+          git init -q
+          git remote add origin "file://$TEST_ROOT/pr-origin.git"
+          git fetch -q --no-tags --depth=1 origin "+$merge_sha:refs/remotes/pull/1/merge"
+          git checkout -q --detach "$merge_sha"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$merge_sha"
+          cd src
+          PR_BASE_SHA="$base_tip"
+          BASE_REF=''
+          EVENT_NAME=pull_request
+          select_changed_files
+          printf '%s\n' "${FILES[@]}" | LC_ALL=C sort > "$TEST_ROOT/actual"
+          diff -u "$TEST_ROOT/expected" "$TEST_ROOT/actual"
+
+          test "$(git rev-parse --is-shallow-repository)" = true
+          test "$(git rev-list --parents -n 1 HEAD)" = "$merge_sha"
+          test "$(git for-each-ref --format='%(refname)' refs/remotes)" = refs/remotes/pull/1/merge
+          EVENT_NAME=pull_request_target
+          PR_HEAD_SHA="$pr_head"
+          select_changed_files
+          printf '%s\n' "${FILES[@]}" | LC_ALL=C sort > "$TEST_ROOT/actual"
+          diff -u "$TEST_ROOT/expected" "$TEST_ROOT/actual"
+          echo 'PASS: fork PR merge-ref checkout selects files while HEAD stays shallow.'
+
+          cd "$TEST_ROOT"
+          git checkout -q "$base_tip"
+          EVENT_NAME=pull_request_target
+          PR_BASE_SHA="$base_tip"
+          select_changed_files > "$TEST_ROOT/target.log"
+          test "${FILES[*]}" = '.'
+          grep -F '::warning::pull_request_target checkout does not match the PR head or its merge commit' "$TEST_ROOT/target.log"
+          git checkout -q "$BASE_REF_ORIGINAL"
+          select_changed_files > "$TEST_ROOT/target.log"
+          test "${FILES[*]}" = '.'
+          grep -F '::warning::pull_request_target checkout does not match the PR head or its merge commit' "$TEST_ROOT/target.log"
+          git checkout -q "$base_tip"
+          printf '<?php\n// newer base\n' > src/newer-base.php
+          git add src/newer-base.php
+          git commit -qm 'advance base after PR event'
+          select_changed_files > "$TEST_ROOT/target.log"
+          test "${FILES[*]}" = '.'
+          grep -F '::warning::pull_request_target checkout does not match the PR head or its merge commit' "$TEST_ROOT/target.log"
+          git merge -q --no-ff -m 'unrelated merge' "$merge_sha"
+          PR_HEAD_SHA="$BASE_REF_ORIGINAL"
+          select_changed_files > "$TEST_ROOT/target.log"
+          test "${FILES[*]}" = '.'
+          grep -F '::warning::pull_request_target checkout does not match the PR head or its merge commit' "$TEST_ROOT/target.log"
+          mkdir "$TEST_ROOT/unborn"
+          cd "$TEST_ROOT/unborn"
+          git init -q
+          BASE_REF=HEAD
+          select_changed_files > "$TEST_ROOT/unborn.log"
+          test "${FILES[*]}" = '.'
+          grep -F '::warning::The repository has no commit yet' "$TEST_ROOT/unborn.log"
+          cd "$TEST_ROOT"
+          git checkout -q "$merge_sha"
+          printf '%200000s' '' | tr ' ' x > "$TEST_ROOT/message"
+          git commit --allow-empty -q -F "$TEST_ROOT/message"
+          BASE_REF="$merge_sha"
+          select_changed_files
+          test "${#FILES[@]}" -eq 0
+          echo 'PASS: selection, validation, event routing, shallow branch fetch, shallow PR merge, PR-target guard and fallbacks.'
+
+  changed-files-only:
+    if: "!startsWith(github.head_ref, 'release-please')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [clean, violation, deleted-only]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+      - name: Create a repository with legacy violations
+        id: fixture
+        shell: bash
+        env:
+          CASE: ${{ matrix.case }}
+        run: |
+          set -euo pipefail
+          fixture="${RUNNER_TEMP}/changed-files-fixture"
+          mkdir -p "$fixture/src"
+          cd "$fixture"
+          git init -q
+          git config commit.gpgsign false
+          git config user.name 'Coding Standard Test'
+          git config user.email 'coding-standard@example.invalid'
+          printf '<?php\n%s = TRUE;\n' "\$value" > src/legacy.php
+          cp src/legacy.php src/deleted.php
+          cat > src/phpcs.xml <<'XML'
+          <?xml version="1.0"?>
+          <ruleset name="ChangedFilesTest">
+            <rule ref="Generic.PHP.LowerCaseConstant"/>
+            <exclude-pattern>*/excluded.php</exclude-pattern>
+          </ruleset>
+          XML
+          git add .
+          git commit -qm base
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git rm -q src/deleted.php
+          if [ "$CASE" != 'deleted-only' ]; then
+            printf '<?php\n%s = true;\n' "\$value" > 'src/new file.php'
+            cp src/legacy.php src/excluded.php
+          fi
+          if [ "$CASE" = 'violation' ]; then
+            cp src/legacy.php 'src/new file.php'
+          fi
+          cp src/legacy.php outside.php
+          printf '// not PHP\n' > src/changed.js
+          git add .
+          git commit -qm changes
+      - name: Capture action shell output
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/capture-coding-standard.sh" <<'BASH'
+          exec >> "$CODING_STANDARD_LOG" 2>&1
+          BASH
+          echo "CODING_STANDARD_LOG=$RUNNER_TEMP/coding-standard.log" >> "$GITHUB_ENV"
+      - name: Check only changed files
+        id: check
+        continue-on-error: true
+        uses: ./coding-standard
+        env:
+          BASH_ENV: ${{ runner.temp }}/capture-coding-standard.sh
+        with:
+          path: ${{ runner.temp }}/changed-files-fixture/src
+          changed_files_only: 'true'
+          base_ref: ${{ steps.fixture.outputs.base }}
+      - name: Assert PHPCS outcome
+        if: always()
+        shell: bash
+        env:
+          CASE: ${{ matrix.case }}
+          OUTCOME: ${{ steps.check.outcome }}
+        run: |
+          set -euo pipefail
+          cat "$CODING_STANDARD_LOG"
+          phpcs="$RUNNER_TEMP/changed-files-fixture/src/vendor/bin/phpcs"
+          test -x "$phpcs"
+          "$phpcs" --version
+          test -s "$CODING_STANDARD_LOG"
+          if grep -E '^FILE:.*(legacy|excluded|outside|deleted)\.php' "$CODING_STANDARD_LOG"; then
+            echo 'Untouched, excluded, outside-path or deleted files were reported by PHPCS.'
+            exit 1
+          fi
+          expected=success
+          if [ "$CASE" = 'violation' ]; then
+            expected=failure
+            grep -E '^FILE:.*new file\.php' "$CODING_STANDARD_LOG"
+            grep -F 'must be lowercase' "$CODING_STANDARD_LOG"
+          fi
+          echo "Case $CASE: expected $expected, received $OUTCOME"
+          test "$OUTCOME" = "$expected"
+          if [ "$CASE" = 'deleted-only' ]; then
+            grep -F 'Selected 0 changed PHP/PHTML file(s) under path.' "$CODING_STANDARD_LOG"
+            grep -F 'No changed PHP/PHTML files under path; skipping PHPCS.' "$CODING_STANDARD_LOG"
+          else
+            grep -F 'Selected 2 changed PHP/PHTML file(s) under path.' "$CODING_STANDARD_LOG"
+          fi
+
+  changed-files-real-event:
+    if: "!startsWith(github.head_ref, 'release-please') && (github.event_name == 'pull_request' || github.event_name == 'push')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+      - name: Capture action shell output
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/capture-coding-standard.sh" <<'BASH'
+          exec >> "$CODING_STANDARD_LOG" 2>&1
+          BASH
+          echo "CODING_STANDARD_LOG=$RUNNER_TEMP/coding-standard.log" >> "$GITHUB_ENV"
+      - name: Check changed files using the real event and default checkout
+        id: check
+        uses: ./coding-standard
+        env:
+          BASH_ENV: ${{ runner.temp }}/capture-coding-standard.sh
+        with:
+          path: _test/demo-package
+          changed_files_only: 'true'
+      - name: Assert event wiring selected files
+        if: always()
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.check.outcome }}
+        run: |
+          set -euo pipefail
+          cat "$CODING_STANDARD_LOG"
+          test -x "_test/demo-package/vendor/bin/phpcs"
+          grep -E '^Selected [0-9]+ changed PHP/PHTML file\(s\) under path\.' "$CODING_STANDARD_LOG"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            grep -qF 'Using the checkout merge commit first parent as the PR base.' "$CODING_STANDARD_LOG"
+          fi
+          test "$OUTCOME" = success
+
+  ruleset-file-scope:
+    if: "!startsWith(github.head_ref, 'release-please')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+      - name: Create a ruleset with an explicit file
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/ruleset-file-scope"
+          mkdir -p "$fixture"
+          printf '<?php\n%s = true;\n' "\$value" > "$fixture/clean.php"
+          printf '<?php\n%s = TRUE;\n' "\$value" > "$fixture/legacy.php"
+          cat > "$fixture/phpcs.xml" <<'XML'
+          <?xml version="1.0"?>
+          <ruleset name="FileScopeTest">
+            <file>clean.php</file>
+            <arg name="report" value="json"/>
+            <rule ref="Generic.PHP.LowerCaseConstant"/>
+          </ruleset>
+          XML
+          cat > "$RUNNER_TEMP/capture-ruleset.sh" <<'BASH'
+          exec >> "$CODING_STANDARD_LOG" 2>&1
+          BASH
+      - name: Check ruleset file scope with new inputs omitted
+        id: default
+        uses: ./coding-standard
+        env:
+          CODING_STANDARD_LOG: ${{ runner.temp }}/ruleset-file-scope-default.log
+          BASH_ENV: ${{ runner.temp }}/capture-ruleset.sh
+        with:
+          path: ${{ runner.temp }}/ruleset-file-scope
+      - name: Check ruleset file scope with mode explicitly off
+        id: disabled
+        uses: ./coding-standard
+        env:
+          CODING_STANDARD_LOG: ${{ runner.temp }}/ruleset-file-scope-disabled.log
+          BASH_ENV: ${{ runner.temp }}/capture-ruleset.sh
+        with:
+          path: ${{ runner.temp }}/ruleset-file-scope
+          changed_files_only: 'false'
+          base_ref: 'HEAD~1'
+      - name: Check ruleset file scope on selection fallback
+        id: fallback
+        uses: ./coding-standard
+        env:
+          CODING_STANDARD_LOG: ${{ runner.temp }}/ruleset-file-scope-fallback.log
+          BASH_ENV: ${{ runner.temp }}/capture-ruleset.sh
+        with:
+          path: ${{ runner.temp }}/ruleset-file-scope
+          changed_files_only: 'true'
+          base_ref: 'HEAD~1'
+      - name: Assert ruleset outcomes and scope
+        if: always()
+        shell: bash
+        env:
+          DEFAULT_OUTCOME: ${{ steps.default.outcome }}
+          DISABLED_OUTCOME: ${{ steps.disabled.outcome }}
+          FALLBACK_OUTCOME: ${{ steps.fallback.outcome }}
+        run: |
+          set -euo pipefail
+          for mode in default disabled fallback; do
+            log="$RUNNER_TEMP/ruleset-file-scope-$mode.log"
+            cat "$log"
+            grep '^{"totals":' "$log" | jq -e '
+              .totals.errors == 0 and .totals.warnings == 0 and
+              (.files | length) == 1 and
+              (.files | keys[0] | endswith("/clean.php"))'
+          done
+          test "$DEFAULT_OUTCOME" = success
+          test "$DISABLED_OUTCOME" = success
+          test "$FALLBACK_OUTCOME" = success
+          grep -F "::notice::base_ref is ignored unless changed_files_only is 'true'." "$RUNNER_TEMP/ruleset-file-scope-disabled.log"
+          if grep -F 'base_ref is ignored' "$RUNNER_TEMP/ruleset-file-scope-default.log"; then exit 1; fi
+          grep -F '::warning::Invalid base ref; checking all files.' "$RUNNER_TEMP/ruleset-file-scope-fallback.log"
+          cd "$RUNNER_TEMP/ruleset-file-scope"
+          set +e
+          vendor/bin/phpcs --report=full . > "$RUNNER_TEMP/explicit-directory.log"
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/explicit-directory.log"
+          test "$status" -ne 0
+          grep -E '^FILE:.*legacy\.php' "$RUNNER_TEMP/explicit-directory.log"
+          echo 'PASS: ruleset <file> scope survives omitted inputs, disabled mode and full-check fallback.'

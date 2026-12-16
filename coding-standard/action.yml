@@ -37,6 +37,16 @@ inputs:
     default: ""
     description: "Composer authentication credentials (contents of auth.json as a JSON string)"
 
+  changed_files_only:
+    required: false
+    default: 'false'
+    description: "Check only added, copied, modified or renamed PHP/PHTML files in the event diff."
+
+  base_ref:
+    required: false
+    default: ''
+    description: "Override the event base with a Git ref or commit, comparing base_ref..HEAD. Used only with changed_files_only."
+
 runs:
   using: composite
   steps:
@@ -46,9 +56,9 @@ runs:
       working-directory: ${{ inputs.path }}
       run: |
         if [ -d "vendor/magento/magento-coding-standard" ] || [ -d "vendor/mage-os/magento-coding-standard" ]; then
-          echo "installed=true" >> $GITHUB_OUTPUT
+          echo "installed=true" >> "$GITHUB_OUTPUT"
         else
-          echo "installed=false" >> $GITHUB_OUTPUT
+          echo "installed=false" >> "$GITHUB_OUTPUT"
         fi
 
     - name: Get Composer Version
@@ -83,12 +93,13 @@ runs:
           echo '{}' > composer.coding-standard.json
         fi
 
-        COMPOSER=composer.coding-standard.json composer require "magento/magento-coding-standard:${{ inputs.version || '*' }}" "magento/php-compatibility-fork"
+        COMPOSER=composer.coding-standard.json composer require "magento/magento-coding-standard:${CODING_STANDARD_VERSION}" "magento/php-compatibility-fork"
 
         rm -f composer.coding-standard.json composer.coding-standard.lock
       if: steps.check-installed.outputs.installed != 'true'
       env:
         COMPOSER_AUTH: ${{ inputs.composer_auth }}
+        CODING_STANDARD_VERSION: ${{ inputs.version || '*' }}
 
     - name: Set ignore warnings flag
       shell: bash
@@ -99,16 +110,44 @@ runs:
     - name: Coding Standard Check
       shell: bash
       working-directory: ${{ inputs.path }}
+      env:
+        SEVERITY: ${{ inputs.severity }}
+        WARNING_SEVERITY: ${{ inputs.warning_severity }}
+        ERROR_SEVERITY: ${{ inputs.error_severity }}
+        CHANGED_FILES_ONLY: ${{ inputs.changed_files_only }}
+        BASE_REF: ${{ inputs.base_ref }}
+        EVENT_NAME: ${{ github.event_name }}
+        PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        PUSH_BEFORE: ${{ github.event.before }}
+        MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
       run: |
+        set -euo pipefail
+        if [ -n "${BASE_REF}" ] && [ "${CHANGED_FILES_ONLY}" != 'true' ]; then
+          echo "::notice::base_ref is ignored unless changed_files_only is 'true'."
+        fi
+        FILES=(.)
+        if [ "${CHANGED_FILES_ONLY}" = 'true' ]; then
+          # shellcheck source=coding-standard/changed-files.sh
+          source "$GITHUB_ACTION_PATH/changed-files.sh"
+          select_changed_files
+          if [ "${#FILES[@]}" -eq 0 ]; then
+            echo 'No changed PHP/PHTML files under path; skipping PHPCS.'
+            exit 0
+          fi
+        fi
         FLAGS=()
-        [ -n "${{ inputs.severity }}" ] && FLAGS+=(--severity=${{ inputs.severity }}) || true
-        [ -n "${{ inputs.warning_severity }}" ] && FLAGS+=(--warning-severity=${{ inputs.warning_severity }}) || true
-        [ -n "${{ inputs.error_severity }}" ] && FLAGS+=(--error-severity=${{ inputs.error_severity }}) || true
+        [ -n "${SEVERITY}" ] && FLAGS+=(--severity="${SEVERITY}") || true
+        [ -n "${WARNING_SEVERITY}" ] && FLAGS+=(--warning-severity="${WARNING_SEVERITY}") || true
+        [ -n "${ERROR_SEVERITY}" ] && FLAGS+=(--error-severity="${ERROR_SEVERITY}") || true
 
         if [ -f .phpcs.xml ] || [ -f phpcs.xml ] || [ -f .phpcs.xml.dist ] || [ -f phpcs.xml.dist ]; then
-          vendor/bin/phpcs "${FLAGS[@]}"
+          if [ "${FILES[*]}" = '.' ]; then
+            FILES=()
+          fi
+          vendor/bin/phpcs ${FLAGS[@]+"${FLAGS[@]}"} ${FILES[@]+"${FILES[@]}"}
         else
-          vendor/bin/phpcs --standard=Magento2 --ignore=*vendor/* "${FLAGS[@]}" .
+          vendor/bin/phpcs --standard=Magento2 --ignore='*vendor/*' ${FLAGS[@]+"${FLAGS[@]}"} ${FILES[@]+"${FILES[@]}"}
         fi
 
 branding:
