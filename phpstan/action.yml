@@ -11,7 +11,7 @@ inputs:
   path:
     required: false
     default: "."
-    description: "The directory containing the code to analyze, relative to `working-directory`. Only used when generating a config; ignored when a phpstan config file is found."
+    description: "The directory containing the code to analyze, absolute or relative to `working-directory`. Only used in legacy mode when generating a config; ignored when a phpstan config file is found."
 
   level:
     required: false
@@ -21,7 +21,7 @@ inputs:
   version:
     required: false
     default: "^2"
-    description: "The version of phpstan/phpstan to use."
+    description: "The PHPStan constraint. Use auto to read require-dev, then require, falling back to ^2.0."
 
   phpstan_magento_version:
     required: false
@@ -31,7 +31,7 @@ inputs:
   configuration:
     required: false
     default: ""
-    description: "Path to a phpstan config file, absolute or relative to `working-directory`. If not provided, an existing phpstan.neon/phpstan.neon.dist/phpstan.dist.neon in `working-directory` is used, otherwise one is generated."
+    description: "Path to a phpstan config file, absolute or relative to `working-directory`. If not provided, an existing phpstan.neon/phpstan.neon.dist/phpstan.dist.neon in the discovery root (extension_path in extension mode, otherwise working-directory) is used, otherwise one is generated."
 
   memory_limit:
     required: false
@@ -48,18 +48,59 @@ inputs:
     default: ""
     description: "Composer authentication credentials (contents of auth.json as a JSON string)"
 
+  extension_path:
+    required: false
+    default: ""
+    description: "Opt into isolated extension analysis. Extension checkout, absolute or relative to GITHUB_WORKSPACE; working-directory is the installed Magento root."
+
+  level_override:
+    required: false
+    default: ""
+    description: "Override any selected config's level (0-10 or max). Validated before installation."
+
+  args:
+    required: false
+    default: ""
+    description: "Whitespace-separated CLI arguments appended last; shell quoting is not interpreted."
+
+  baseline:
+    required: false
+    default: ""
+    description: "Baseline included in generated configs only, absolute or relative to the config discovery root."
+
+outputs:
+  configuration:
+    description: "Executed configuration file; extension repository configs run through a generated wrapper."
+    value: ${{ steps.configuration.outputs.file }}
+  log_file:
+    description: "PHPStan stdout under RUNNER_TEMP (or TMPDIR/tmp), available even when analysis fails. Stderr stays on stderr."
+    value: ${{ steps.prepare.outputs.log_file }}
+
 runs:
   using: composite
   steps:
+    - name: Validate inputs and resolve tools
+      id: prepare
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        EXTENSION_PATH: ${{ inputs.extension_path }}
+        VERSION: ${{ inputs.version }}
+        MAGENTO_VERSION: ${{ inputs.phpstan_magento_version }}
+        LEVEL_OVERRIDE: ${{ inputs.level_override }}
+        COMPOSER_AUTH: ${{ inputs.composer_auth }}
+      run: bash "$GITHUB_ACTION_PATH/prepare.sh"
+
     - name: Check if PHPStan is already installed
       id: check-installed
+      if: inputs.extension_path == ''
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       run: |
         if [ -f "vendor/bin/phpstan" ] && [ -d "vendor/bitexpert/phpstan-magento" ]; then
-          echo "installed=true" >> $GITHUB_OUTPUT
+          echo "installed=true" >> "$GITHUB_OUTPUT"
         else
-          echo "installed=false" >> $GITHUB_OUTPUT
+          echo "installed=false" >> "$GITHUB_OUTPUT"
         fi
 
     - name: Install PHPStan
@@ -69,10 +110,12 @@ runs:
       ## anything already in the lock file. bitexpert/phpstan-magento caps symfony/finder at
       ## ^7 while a PHP 8.4+ tree resolves ^8, so the shared dependency has to be free to
       ## move or Composer settles on a release too old to know about Magento\TestFramework.
-      run: composer require --dev --with-all-dependencies "phpstan/phpstan:${{ inputs.version }}" "bitexpert/phpstan-magento:${{ inputs.phpstan_magento_version }}"
-      if: steps.check-installed.outputs.installed != 'true'
+      run: composer require --dev --with-all-dependencies "phpstan/phpstan:$PHPSTAN_VERSION" "bitexpert/phpstan-magento:$MAGENTO_VERSION"
+      if: inputs.extension_path == '' && steps.check-installed.outputs.installed != 'true'
       env:
         COMPOSER_AUTH: ${{ inputs.composer_auth }}
+        PHPSTAN_VERSION: ${{ steps.prepare.outputs.constraint }}
+        MAGENTO_VERSION: ${{ inputs.phpstan_magento_version }}
 
     - name: Resolve PHPStan configuration
       id: configuration
@@ -82,66 +125,11 @@ runs:
         CONFIGURATION: ${{ inputs.configuration }}
         ANALYZE_PATH: ${{ inputs.path }}
         LEVEL: ${{ inputs.level }}
-      run: |
-        if [ -n "$CONFIGURATION" ]; then
-          echo "file=$CONFIGURATION" >> $GITHUB_OUTPUT
-          exit 0
-        fi
-
-        for CANDIDATE in phpstan.neon phpstan.neon.dist phpstan.dist.neon; do
-          if [ -f "$CANDIDATE" ]; then
-            echo "file=$CANDIDATE" >> $GITHUB_OUTPUT
-            exit 0
-          fi
-        done
-
-        ## Generated outside the checkout so the caller's repository is left untouched.
-        ## Relative paths in a neon resolve against the config file, so every path is absolute.
-        GENERATED="$(mktemp -d)/phpstan.neon"
-        cat > "$GENERATED" << EOF
-        includes:
-            - ${PWD}/vendor/bitexpert/phpstan-magento/extension.neon
-        parameters:
-            level: ${LEVEL}
-            paths:
-                - ${PWD}/${ANALYZE_PATH}
-        EOF
-
-        ## Analyzing the project root would walk into Magento itself. An extension is
-        ## instead analyzed from where Composer installed it, so there the project's
-        ## vendor/ must stay in scope and only the extension's own nested one is dropped.
-        case "$ANALYZE_PATH" in
-          vendor|vendor/*)
-        cat >> "$GENERATED" << EOF
-            excludePaths:
-                analyse:
-                    - ${PWD}/${ANALYZE_PATH}/vendor/*
-        EOF
-            ;;
-          *)
-        cat >> "$GENERATED" << EOF
-            excludePaths:
-                analyse:
-                    - ${PWD}/vendor/*
-                    - ${PWD}/generated/*
-                    - ${PWD}/var/*
-                    - ${PWD}/dev/*
-                    - ${PWD}/setup/*
-        EOF
-            ;;
-        esac
-
-        ## Magento\TestFramework ships in magento2-base's dev/tests, so it exists only inside
-        ## a full Magento install. Analyzing an extension against its own dependencies cannot
-        ## resolve it, and every integration test would report class.notFound.
-        if [ ! -d "dev/tests/integration/framework" ]; then
-        cat >> "$GENERATED" << EOF
-                    - ${PWD}/*Test/Integration/*
-                    - ${PWD}/*Test/Api/*
-        EOF
-        fi
-
-        echo "file=$GENERATED" >> $GITHUB_OUTPUT
+        EXTENSION_PATH: ${{ inputs.extension_path }}
+        DISCOVERY_ROOT: ${{ steps.prepare.outputs.root }}
+        TOOL_DIRECTORY: ${{ steps.prepare.outputs.tools }}
+        BASELINE: ${{ inputs.baseline }}
+      run: bash "$GITHUB_ACTION_PATH/configuration.sh"
 
     - name: PHPStan Analysis
       shell: bash
@@ -150,15 +138,13 @@ runs:
         CONFIGURATION: ${{ steps.configuration.outputs.file }}
         MEMORY_LIMIT: ${{ inputs.memory_limit }}
         ERROR_FORMAT: ${{ inputs.error_format }}
-      run: |
-        FLAGS=()
-        [ -n "$ERROR_FORMAT" ] && FLAGS+=(--error-format="$ERROR_FORMAT") || true
-
-        vendor/bin/phpstan analyse \
-          --configuration="$CONFIGURATION" \
-          --memory-limit="$MEMORY_LIMIT" \
-          --no-progress \
-          "${FLAGS[@]}"
+        LEVEL_OVERRIDE: ${{ inputs.level_override }}
+        PHPSTAN_ARGS: ${{ inputs.args }}
+        EXTENSION_PATH: ${{ inputs.extension_path }}
+        TOOL_DIRECTORY: ${{ steps.prepare.outputs.tools }}
+        LOG_FILE: ${{ steps.prepare.outputs.log_file }}
+        CONSTRAINT: ${{ steps.prepare.outputs.constraint }}
+      run: bash "$GITHUB_ACTION_PATH/analyse.sh"
 
 branding:
   icon: "search"

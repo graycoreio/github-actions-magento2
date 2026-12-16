@@ -1,0 +1,6 @@
+parameters:
+    ignoreErrors:
+        -
+            message: '#Method Graycore\\PHPStanError\\TypeError::value\(\) should return int but returns string\.#'
+            count: 1
+            path: ../phpstan-error/TypeError.php

@@ -1,0 +1,409 @@
+name: PHPStan Test
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches:
+      - main
+    paths:
+      - "phpstan/**"
+      - "_test/demo-package/**"
+      - "_test/phpstan-*/**"
+      - ".github/workflows/_internal-phpstan.yaml"
+      - "!**/*.md"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "phpstan/**"
+      - "_test/demo-package/**"
+      - "_test/phpstan-*/**"
+      - ".github/workflows/_internal-phpstan.yaml"
+      - "!**/*.md"
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    if: "!startsWith(github.head_ref, 'release-please')"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Frozen legacy and offline regression checks
+        run: bash _test/phpstan-expected/offline.sh
+
+  phpstan:
+    if: "!startsWith(github.head_ref, 'release-please')"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./setup-magento
+        id: magento
+        with:
+          mode: extension
+          php-version: '8.3'
+          tools: composer:v2
+          magento_version: magento/project-community-edition:2.4.7-p4
+
+      - name: Install demo extension into Magento
+        working-directory: ${{ steps.magento.outputs.path }}
+        run: |
+          set -euo pipefail
+          composer config repositories.local path "${GITHUB_WORKSPACE}/_test/demo-package"
+          composer require 'mage-os/magento2-demo-package:@dev' --no-update --no-interaction
+          composer install --no-interaction --no-progress
+          sha256sum composer.json composer.lock > "$RUNNER_TEMP/phpstan-project.sha256"
+          for candidate in phpstan.neon phpstan.neon.dist phpstan.dist.neon; do
+            test ! -f "${GITHUB_WORKSPACE}/_test/demo-package/${candidate}"
+          done
+
+      - name: Snapshot extension dependencies
+        run: |
+          sha256sum _test/demo-package/composer.json > "$RUNNER_TEMP/extension-project.sha256"
+          printf '%s\n' '{"require-dev":{"phpstan/phpstan":"2.1.32"},"require":{"phpstan/phpstan":"^1.12"}}' > _test/phpstan-error/composer.json
+
+      - name: Copy demo extension for standalone legacy analysis
+        run: cp -a _test/demo-package "$RUNNER_TEMP/phpstan-legacy"
+
+      - uses: ./fix-magento-install
+        with:
+          magento_directory: ${{ runner.temp }}/phpstan-legacy
+
+      - name: Install standalone extension dependencies
+        working-directory: ${{ runner.temp }}/phpstan-legacy
+        run: |
+          set -euo pipefail
+          composer install
+          test ! -f vendor/bitexpert/phpstan-magento/extension.neon
+          sha256sum composer.json composer.lock > "$RUNNER_TEMP/before-legacy.sha256"
+
+      - name: Analyse demo package in legacy mode
+        id: legacy
+        uses: ./phpstan
+        with:
+          working-directory: ${{ runner.temp }}/phpstan-legacy
+          error_format: github
+
+      - name: Assert frozen legacy config and project tool installation
+        working-directory: ${{ runner.temp }}/phpstan-legacy
+        env:
+          LEGACY_CONFIG: ${{ steps.legacy.outputs.configuration }}
+        run: |
+          set -euo pipefail
+          sed "s|$PWD|@ROOT@|g" "$LEGACY_CONFIG" > "$RUNNER_TEMP/legacy-relative.neon"
+          diff -u "$GITHUB_WORKSPACE/_test/phpstan-expected/standalone-relative.neon" "$RUNNER_TEMP/legacy-relative.neon"
+          test -f vendor/bin/phpstan
+          test -f vendor/bitexpert/phpstan-magento/extension.neon
+          php <<'PHP'
+          <?php
+            $json = json_decode(file_get_contents("composer.json"), true, 512, JSON_THROW_ON_ERROR);
+            if ($json["require-dev"]["phpstan/phpstan"] !== "^2" || $json["require-dev"]["bitexpert/phpstan-magento"] !== "*") { exit(1); }
+            $lock = json_decode(file_get_contents("composer.lock"), true, 512, JSON_THROW_ON_ERROR);
+            $names = array_column(array_merge($lock["packages"], $lock["packages-dev"]), "name");
+            if (!in_array("phpstan/phpstan", $names, true) || !in_array("bitexpert/phpstan-magento", $names, true)) { exit(1); }
+          PHP
+          sha256sum composer.json composer.lock > "$RUNNER_TEMP/legacy-project.sha256"
+          if cmp -s "$RUNNER_TEMP/before-legacy.sha256" "$RUNNER_TEMP/legacy-project.sha256"; then
+            echo "::error::Legacy installation did not update the project's Composer manifests."
+            exit 1
+          fi
+
+      - name: Analyse an absolute legacy path
+        id: absolute
+        uses: ./phpstan
+        with:
+          working-directory: ${{ runner.temp }}/phpstan-legacy
+          path: ${{ runner.temp }}/phpstan-legacy
+          error_format: github
+
+      - name: Assert frozen absolute config and unchanged legacy dependencies
+        working-directory: ${{ runner.temp }}/phpstan-legacy
+        env:
+          ABSOLUTE_CONFIG: ${{ steps.absolute.outputs.configuration }}
+        run: |
+          set -euo pipefail
+          sed "s|$PWD|@ROOT@|g" "$ABSOLUTE_CONFIG" > "$RUNNER_TEMP/legacy-absolute.neon"
+          diff -u "$GITHUB_WORKSPACE/_test/phpstan-expected/standalone-absolute.neon" "$RUNNER_TEMP/legacy-absolute.neon"
+          sha256sum --check "$RUNNER_TEMP/legacy-project.sha256"
+
+      - name: Analyse demo package with generated config
+        id: default
+        uses: ./phpstan
+        with:
+          working-directory: ${{ steps.magento.outputs.path }}
+          extension_path: _test/demo-package
+          version: auto
+
+      - name: Detect deliberate type error with level override
+        id: type-error
+        continue-on-error: true
+        uses: ./phpstan
+        with:
+          working-directory: ${{ steps.magento.outputs.path }}
+          extension_path: _test/phpstan-error
+          version: auto
+          level_override: '3'
+          error_format: github
+
+      - name: Use repository config paths and lookup priority
+        id: configured
+        uses: ./phpstan
+        with:
+          working-directory: ${{ steps.magento.outputs.path }}
+          extension_path: _test/phpstan-config
+          version: '2.1.33'
+
+      - name: Verify repository config level using CLI path override
+        id: configured-error
+        continue-on-error: true
+        uses: ./phpstan
+        with:
+          working-directory: ${{ steps.magento.outputs.path }}
+          extension_path: _test/phpstan-config
+          args: --error-format=raw ${{ github.workspace }}/_test/phpstan-config/TypeError.php
+
+      - name: Override a repository config level
+        id: override
+        uses: ./phpstan
+        with:
+          working-directory: ${{ steps.magento.outputs.path }}
+          extension_path: _test/phpstan-config
+          level_override: '0'
+          args: --error-format=raw ${{ github.workspace }}/_test/phpstan-config/TypeError.php
+
+      - name: Suppress return type finding with baseline
+        id: baseline
+        uses: ./phpstan
+        with:
+          working-directory: ${{ steps.magento.outputs.path }}
+          extension_path: _test/phpstan-error
+          level_override: '3'
+          baseline: ../phpstan-config/phpstan-baseline.neon
+
+      - name: Snapshot isolated tool directories before invalid input
+        run: find "$RUNNER_TEMP" -maxdepth 1 -type d -name 'graycore-phpstan-*' | sort > "$RUNNER_TEMP/tools-before-invalid.txt"
+
+      - name: Reject invalid level before installing tools
+        id: invalid
+        working-directory: ${{ steps.magento.outputs.path }}
+        env:
+          LEVEL_OVERRIDE: '11'
+          VERSION: not-a-real-version
+        run: |
+          set -euo pipefail
+          if GITHUB_ACTION_PATH="$GITHUB_WORKSPACE/phpstan" bash "$GITHUB_WORKSPACE/phpstan/prepare.sh" 2> "$RUNNER_TEMP/invalid-level.stderr"; then exit 1; fi
+
+      - name: Assert invalid input never installs tools and reports the level error
+        working-directory: ${{ steps.magento.outputs.path }}
+        run: |
+          set -euo pipefail
+          find "$RUNNER_TEMP" -maxdepth 1 -type d -name 'graycore-phpstan-*' | sort > "$RUNNER_TEMP/tools-after-invalid.txt"
+          diff -u "$RUNNER_TEMP/tools-before-invalid.txt" "$RUNNER_TEMP/tools-after-invalid.txt"
+          grep -Fxq '::error::Invalid PHPStan level_override: use 0-10 or max.' "$RUNNER_TEMP/invalid-level.stderr"
+
+      - name: Remove primary config to test distribution priority
+        run: mv _test/phpstan-config/phpstan.neon "${RUNNER_TEMP}/primary-phpstan.neon"
+
+      - name: Prefer phpstan.neon.dist over phpstan.dist.neon
+        id: neon-dist
+        continue-on-error: true
+        uses: ./phpstan
+        with:
+          working-directory: ${{ steps.magento.outputs.path }}
+          extension_path: _test/phpstan-config
+          args: --error-format=raw
+
+      - name: Remove second config to test final candidate
+        run: mv _test/phpstan-config/phpstan.neon.dist "${RUNNER_TEMP}/secondary-phpstan.neon"
+
+      - name: Use phpstan.dist.neon as final candidate
+        id: dist-neon
+        continue-on-error: true
+        uses: ./phpstan
+        with:
+          working-directory: ${{ steps.magento.outputs.path }}
+          extension_path: _test/phpstan-config
+          args: --error-format=raw
+
+      - name: Explicit config resolves relative to Magento working directory
+        id: explicit
+        uses: ./phpstan
+        with:
+          working-directory: ${{ steps.magento.outputs.path }}
+          extension_path: _test/phpstan-config
+          configuration: ../_test/phpstan-config/src-config.neon
+
+      - name: JSON analyser output remains parseable
+        id: json
+        uses: ./phpstan
+        with:
+          working-directory: ${{ steps.magento.outputs.path }}
+          extension_path: _test/phpstan-config
+          configuration: ../_test/phpstan-config/src-config.neon
+          args: --error-format=json
+
+      - name: Assert explicit relative configuration selection
+        working-directory: ${{ steps.magento.outputs.path }}
+        env:
+          CONFIGURATION: ../_test/phpstan-config/src-config.neon
+          EXTENSION_PATH: _test/phpstan-config
+          ANALYZE_PATH: .
+          BASELINE: ''
+          TOOL_DIRECTORY: ${{ runner.temp }}/selection-only-tools
+        run: |
+          set -euo pipefail
+          GITHUB_ACTION_PATH="$GITHUB_WORKSPACE/phpstan" bash "$GITHUB_WORKSPACE/phpstan/configuration.sh" 2> "$RUNNER_TEMP/explicit-selection.stderr"
+          grep -Fxq 'PHPStan configuration: ../_test/phpstan-config/src-config.neon' "$RUNNER_TEMP/explicit-selection.stderr"
+
+      - name: Assert findings, config priority and unchanged Magento dependencies
+        if: always()
+        working-directory: ${{ steps.magento.outputs.path }}
+        env:
+          LEGACY_OUTCOME: ${{ steps.legacy.outcome }}
+          ABSOLUTE_OUTCOME: ${{ steps.absolute.outcome }}
+          OVERRIDE_OUTCOME: ${{ steps.override.outcome }}
+          BASELINE_OUTCOME: ${{ steps.baseline.outcome }}
+          INVALID_OUTCOME: ${{ steps.invalid.outcome }}
+          EXPLICIT_OUTCOME: ${{ steps.explicit.outcome }}
+          ERROR_CONFIG: ${{ steps.type-error.outputs.configuration }}
+          DEFAULT_OUTCOME: ${{ steps.default.outcome }}
+          DEFAULT_LOG: ${{ steps.default.outputs.log_file }}
+          CONFIG_FILE: ${{ steps.configured.outputs.configuration }}
+          NEON_DIST_FILE: ${{ steps.neon-dist.outputs.configuration }}
+          DIST_NEON_FILE: ${{ steps.dist-neon.outputs.configuration }}
+          EXPLICIT_FILE: ${{ steps.explicit.outputs.configuration }}
+          JSON_LOG: ${{ steps.json.outputs.log_file }}
+          DEFAULT_CONFIGURATION: ${{ steps.default.outputs.configuration }}
+          ERROR_OUTCOME: ${{ steps.type-error.outcome }}
+          CONFIG_OUTCOME: ${{ steps.configured.outcome }}
+          CONFIG_ERROR_OUTCOME: ${{ steps.configured-error.outcome }}
+          NEON_DIST_OUTCOME: ${{ steps.neon-dist.outcome }}
+          DIST_NEON_OUTCOME: ${{ steps.dist-neon.outcome }}
+          ERROR_LOG: ${{ steps.type-error.outputs.log_file }}
+          CONFIG_LOG: ${{ steps.configured.outputs.log_file }}
+          CONFIG_ERROR_LOG: ${{ steps.configured-error.outputs.log_file }}
+          NEON_DIST_LOG: ${{ steps.neon-dist.outputs.log_file }}
+          DIST_NEON_LOG: ${{ steps.dist-neon.outputs.log_file }}
+        run: |
+          set -euo pipefail
+          test "$LEGACY_OUTCOME" = success
+          test "$ABSOLUTE_OUTCOME" = success
+          test "$OVERRIDE_OUTCOME" = success
+          test "$BASELINE_OUTCOME" = success
+          test "$INVALID_OUTCOME" = success
+          test "$EXPLICIT_OUTCOME" = success
+          test -f "$ERROR_CONFIG"
+          test "$DEFAULT_OUTCOME" = success
+          test "$ERROR_OUTCOME" = failure
+          test "$CONFIG_OUTCOME" = success
+          test "$CONFIG_ERROR_OUTCOME" = failure
+          test "$NEON_DIST_OUTCOME" = failure
+          test "$DIST_NEON_OUTCOME" = failure
+          test -f "$DEFAULT_CONFIGURATION"
+          test -f "$DEFAULT_LOG"
+          for spec in "$ERROR_CONFIG:2.1.32" "$CONFIG_FILE:2.1.33"; do
+            file=${spec%:*}
+            version=${spec##*:}
+            tools=$(sed -n "s|^    - '\(.*\)/vendor/bitexpert/phpstan-magento/extension.neon'$|\1|p" "$file")
+            "$tools/vendor/bin/phpstan" --version --no-ansi > "$RUNNER_TEMP/installed-version.txt"
+            grep -Fxq "PHPStan - PHP Static Analysis Tool $version" "$RUNNER_TEMP/installed-version.txt"
+          done
+          php -r 'json_decode(file_get_contents(getenv("JSON_LOG")), true, 512, JSON_THROW_ON_ERROR);'
+          grep -Fxq "    - '$PWD/../_test/phpstan-config/src-config.neon'" "$EXPLICIT_FILE"
+          grep -Fq '::error ' "$ERROR_LOG"
+          grep -Fq 'should return int but returns string' "$ERROR_LOG"
+          grep -Fq '_test/phpstan-error/TypeError.php' "$ERROR_LOG"
+          grep -Fxq "    - '${GITHUB_WORKSPACE}/_test/phpstan-config/phpstan.neon'" "$CONFIG_FILE"
+          grep -Fq 'should return int but returns string' "$CONFIG_ERROR_LOG"
+          grep -Fq '_test/phpstan-config/TypeError.php' "$CONFIG_ERROR_LOG"
+          grep -Fxq "    - '${GITHUB_WORKSPACE}/_test/phpstan-config/phpstan.neon.dist'" "$NEON_DIST_FILE"
+          grep -Fq 'should return int but returns string' "$NEON_DIST_LOG"
+          grep -Fq '_test/phpstan-config/TypeError.php' "$NEON_DIST_LOG"
+          grep -Fxq "    - '${GITHUB_WORKSPACE}/_test/phpstan-config/phpstan.dist.neon'" "$DIST_NEON_FILE"
+          grep -Fq 'should return int but returns string' "$DIST_NEON_LOG"
+          grep -Fq '_test/phpstan-config/DistributionError.php' "$DIST_NEON_LOG"
+          sha256sum --check "${RUNNER_TEMP}/phpstan-project.sha256"
+          cd "$GITHUB_WORKSPACE"
+          sha256sum --check "$RUNNER_TEMP/extension-project.sha256"
+
+  workspace-layout:
+    if: "!startsWith(github.head_ref, 'release-please')"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          path: .actions
+          sparse-checkout: |
+            phpstan
+            setup-magento
+            _test/demo-package
+
+      - name: Put demo extension at workspace root
+        run: |
+          set -euo pipefail
+          cp -a .actions/_test/demo-package/. "$GITHUB_WORKSPACE/"
+          mv .actions/_test "${RUNNER_TEMP}/layout-fixtures"
+
+      - uses: ./.actions/setup-magento
+        id: magento
+        with:
+          mode: extension
+          php-version: '8.3'
+          tools: composer:v2
+          magento_version: magento/project-community-edition:2.4.7-p4
+
+      - name: Install workspace extension into nested Magento root
+        working-directory: ${{ steps.magento.outputs.path }}
+        run: |
+          set -euo pipefail
+          composer config repositories.local path "$GITHUB_WORKSPACE"
+          composer require 'mage-os/magento2-demo-package:@dev' --no-update --no-interaction
+          composer install --no-interaction --no-progress
+          sha256sum composer.json composer.lock > "${RUNNER_TEMP}/layout-project.sha256"
+
+      - name: Analyse workspace using workspace extension path
+        id: workspace
+        timeout-minutes: 5
+        uses: ./.actions/phpstan
+        with:
+          working-directory: ${{ steps.magento.outputs.path }}
+          extension_path: .
+          version: auto
+
+      - name: Assert workspace layout and analysis success
+        if: always()
+        env:
+          OUTCOME: ${{ steps.workspace.outcome }}
+          LOG_FILE: ${{ steps.workspace.outputs.log_file }}
+          CONFIGURATION: ${{ steps.workspace.outputs.configuration }}
+          MAGENTO_ROOT: ${{ steps.magento.outputs.path }}
+        run: |
+          set -euo pipefail
+          test "$MAGENTO_ROOT" = "${GITHUB_WORKSPACE}/_ghamagento"
+          test -f "${GITHUB_WORKSPACE}/registration.php"
+          test -f "${GITHUB_WORKSPACE}/composer.json"
+          test "$OUTCOME" = success
+          test -f "$LOG_FILE"
+          cat "$CONFIGURATION"
+          paths=$(sed -n '/^    paths:$/,/^    excludePaths:$/ { /^        - /p; }' "$CONFIGURATION")
+          test -n "$paths"
+          while IFS= read -r line; do
+            path=${line#*\'}
+            path=${path%\'}
+            if [[ "$MAGENTO_ROOT" == "$path" || "$MAGENTO_ROOT" == "$path/"* || "$path" == "$MAGENTO_ROOT/"* ]]; then
+              echo "::error::Generated PHPStan paths would traverse Magento: ${path}"
+              exit 1
+            fi
+          done <<< "$paths"
+          cd "$MAGENTO_ROOT"
+          sha256sum --check "${RUNNER_TEMP}/layout-project.sha256"

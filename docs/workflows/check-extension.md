@@ -107,6 +107,7 @@ Defined in [check-extension.yaml](../../.github/workflows/check-extension.yaml).
 | matrix             | The Magento versions to test, as produced by the [supported-version action](../../supported-version/README.md). You do not write this by hand.  | true     | -                           |
 | fail-fast          | When one Magento version fails a check, cancel that check on the other versions. Same as Github's [fail-fast](https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions#jobsjob_idstrategyfail-fast) | false    | true                        |
 | path               | The folder of the extension that you are testing, the one holding its `composer.json`                                                           | false    | .                           |
+| phpstan_extension_mode | Run the enabled PHPStan job with Magento's autoloader and isolated tools; does not enable the job by itself | false | false |
 | magento_repository | Where to install Magento from. The default serves Magento Open Source and Mage-OS without credentials.                                          | false    | https://mirror.mage-os.org/ |
 | composer_cache_key | A label inside the composer cache's name. Change it to any other value to force a fresh composer download.                                      | false    | ""                          |
 | stamp              | Cache the `vendor/` directory in addition to the Composer download cache                                                                        | false    | false                       |
@@ -162,6 +163,20 @@ To turn checks on or off, add an optional `.github/check-extension.json` file to
 The `$schema` line gives autocompletion and inline validation in editors that support it. Every option is described in [`check-extension.schema.json`](../../resolve-check-config/check-extension.schema.json).
 
 Every other `jobs` snippet on this page adds its keys to the `jobs` object of this same file. It stays in the repository's `.github/` folder, even when `path` is set.
+
+## PHPStan
+
+Enable the existing `phpstan` job with `"phpstan": true` in `.github/check-extension.json`. By default it installs the extension's own dependencies and retains the existing PHPStan behavior.
+
+For analysis with Magento's autoloader and isolated tools, also set the reusable workflow input:
+
+```yaml
+with:
+  matrix: ${{ needs.compute_matrix.outputs.matrix }}
+  phpstan_extension_mode: true
+```
+
+`phpstan_extension_mode` defaults to `false` and does not enable the job by itself. When true, the PHPStan job composes `setup-magento`, `require-extension`, Composer install, and [PHPStan extension mode](../../phpstan/README.md#extension-mode). It uses the latest-version matrix, the workflow's `path` as `extension_path`, and `version: auto` to read the extension's PHPStan constraint (require-dev, then require, then `^2.0`). Magento is not installed into a database and DI compilation is not required. Config discovery happens in the extension checkout; generated paths avoid nested Magento directories.
 
 ## E2E Tests
 

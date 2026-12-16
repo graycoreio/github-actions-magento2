@@ -1,0 +1,4 @@
+analyse
+--configuration=frozen.neon
+--memory-limit=-1
+--no-progress

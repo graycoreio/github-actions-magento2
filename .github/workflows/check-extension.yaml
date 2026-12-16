@@ -8,6 +8,12 @@ on:
         default: "."
         description: "The folder of the Magento store or extension that you are testing."
 
+    phpstan_extension_mode:
+        type: boolean
+        required: false
+        default: false
+        description: "Run the enabled PHPStan job against an installed Magento using isolated tools."
+
     magento_repository:
         type: string
         required: false
@@ -214,29 +220,61 @@ jobs:
       - uses: actions/checkout@v7
 
       - uses: shivammathur/setup-php@v2
+        if: ${{ !inputs.phpstan_extension_mode }}
         with:
           php-version: ${{ matrix.php }}
           tools: composer:v${{ matrix.composer }}
           coverage: none
 
+      - uses: graycoreio/github-actions-magento2/setup-magento@main
+        if: ${{ inputs.phpstan_extension_mode }}
+        id: setup-magento
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v${{ matrix.composer }}
+          mode: extension
+          magento_version: ${{ matrix.magento }}
+          magento_repository: ${{ matrix.repository || inputs.magento_repository }}
+          composer_auth: ${{ secrets.composer_auth }}
+
+      - uses: graycoreio/github-actions-magento2/require-extension@main
+        if: ${{ inputs.phpstan_extension_mode }}
+        with:
+          path: ${{ steps.setup-magento.outputs.path }}
+          extension_path: ${{ inputs.path }}
+          extra_requirements: ${{ inputs.extra_requirements }}
+          composer_auth: ${{ secrets.composer_auth }}
+
       - uses: graycoreio/github-actions-magento2/cache-magento@main
         with:
+          working-directory: ${{ inputs.phpstan_extension_mode && steps.setup-magento.outputs.path || '.' }}
           composer_cache_key: ${{ inputs.composer_cache_key && format('{0} | {1}', inputs.composer_cache_key, matrix.magento) || matrix.magento }}
 
       ## The extension's own requirements hit the same blocked advisories a Magento install does.
       - uses: graycoreio/github-actions-magento2/fix-magento-install@main
+        if: ${{ !inputs.phpstan_extension_mode }}
         with:
           magento_directory: ${{ inputs.path }}
 
       - name: Composer install
+        if: ${{ !inputs.phpstan_extension_mode }}
         working-directory: ${{ inputs.path }}
         run: composer install
         env:
           COMPOSER_AUTH: ${{ secrets.composer_auth }}
+      - name: Composer install in Magento
+        if: ${{ inputs.phpstan_extension_mode }}
+        working-directory: ${{ steps.setup-magento.outputs.path }}
+        run: composer install
+        env:
+          COMPOSER_AUTH: ${{ secrets.composer_auth }}
+          COMPOSER_MIRROR_PATH_REPOS: 1
 
       - uses: graycoreio/github-actions-magento2/phpstan@main
         with:
-          working-directory: ${{ inputs.path }}
+          working-directory: ${{ inputs.phpstan_extension_mode && steps.setup-magento.outputs.path || inputs.path }}
+          extension_path: ${{ inputs.phpstan_extension_mode && inputs.path || '' }}
+          version: ${{ inputs.phpstan_extension_mode && 'auto' || '^2' }}
           error_format: github
           composer_auth: ${{ secrets.composer_auth }}
 

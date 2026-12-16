@@ -1,0 +1,13 @@
+includes:
+    - @ROOT@/vendor/bitexpert/phpstan-magento/extension.neon
+parameters:
+    level: 1
+    paths:
+        - @SOURCE@
+    excludePaths:
+        analyse:
+            - @ROOT@/vendor/*
+            - @ROOT@/generated/*
+            - @ROOT@/var/*
+            - @ROOT@/dev/*
+            - @ROOT@/setup/*

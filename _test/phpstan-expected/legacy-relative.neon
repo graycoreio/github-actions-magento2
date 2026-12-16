@@ -1,0 +1,9 @@
+includes:
+    - @ROOT@/vendor/bitexpert/phpstan-magento/extension.neon
+parameters:
+    level: 1
+    paths:
+        - @ROOT@/vendor/mage-os/magento2-demo-package
+    excludePaths:
+        analyse:
+            - @ROOT@/vendor/mage-os/magento2-demo-package/vendor/*
