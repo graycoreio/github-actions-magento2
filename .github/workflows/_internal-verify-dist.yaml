@@ -1,0 +1,40 @@
+name: Verify dist
+
+# No `paths` filter: a required check that is skipped blocks the PR forever.
+on:
+  push:
+    branches:
+    - main
+  pull_request:
+    branches:
+    - main
+
+permissions:
+  contents: read
+
+jobs:
+  verify-dist:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    - uses: actions/setup-node@v6
+      with:
+        node-version-file: .nvmrc
+
+    - run: npm ci --ignore-scripts
+
+    - name: Rebuild every bundle from source
+      run: |
+        rm -rf ./*/dist
+        for entry in */src/index.ts; do
+          (cd "${entry%%/*}" && npm run build)
+        done
+
+    - name: Compare with the committed bundles
+      run: |
+        if [ -n "$(git status --porcelain)" ]; then
+          git status --short
+          echo "::error::dist does not match its source. Run 'npm ci' at the root, then 'npm run build' in each action listed above, and commit the result."
+          exit 1
+        fi
