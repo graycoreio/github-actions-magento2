@@ -1,0 +1,72 @@
+name: Setup DI Compile Test
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches:
+    - main
+    paths:
+    - "setup-di-compile/**"
+    - "setup-magento/**"
+    - "_test/setup-di-compile-broken-di/**"
+    - ".github/workflows/_internal-setup-di-compile.yaml"
+    - "!**/*.md"
+  pull_request:
+    branches:
+    - main
+    paths:
+    - "setup-di-compile/**"
+    - "setup-magento/**"
+    - "_test/setup-di-compile-broken-di/**"
+    - ".github/workflows/_internal-setup-di-compile.yaml"
+    - "!**/*.md"
+
+jobs:
+  compile:
+    if: "!startsWith(github.head_ref, 'release-please')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./setup-magento
+        id: magento
+        with:
+          tools: composer:v2
+
+      - name: Composer install
+        working-directory: ${{ steps.magento.outputs.path }}
+        run: composer install
+        env:
+          COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
+
+      - name: Install broken DI fixture
+        working-directory: ${{ steps.magento.outputs.path }}
+        env:
+          FIXTURE_PATH: ${{ github.workspace }}/_test/setup-di-compile-broken-di
+        run: |
+          mkdir -p app/code/Graycore
+          cp -R "$FIXTURE_PATH" app/code/Graycore/BrokenDi
+
+      - name: Compile broken DI
+        id: broken
+        continue-on-error: true
+        uses: ./setup-di-compile
+        with:
+          path: ${{ steps.magento.outputs.path }}
+
+      - name: Fail if broken DI compilation succeeded
+        if: steps.broken.outcome != 'failure'
+        run: exit 1
+
+      - name: Fail if compilation does not report the missing class
+        working-directory: ${{ steps.magento.outputs.path }}
+        run: |
+          if COLUMNS=200 php bin/magento setup:di:compile > "$RUNNER_TEMP/broken-di.log" 2>&1; then
+            cat "$RUNNER_TEMP/broken-di.log"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/broken-di.log"
+          if ! grep -F 'Class "Graycore\BrokenDi\Model\MissingImplementation" does not exist' "$RUNNER_TEMP/broken-di.log"; then
+            echo '::error::Compilation did not report the expected missing DI class.'
+            exit 1
+          fi
