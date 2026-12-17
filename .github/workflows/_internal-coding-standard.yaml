@@ -31,6 +31,65 @@ on:
         required: true
 
 jobs:
+  files:
+    if: "!startsWith(github.head_ref, 'release-please')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: phpcs:3.13.6
+          coverage: none
+
+      - name: Prepare PHPCS fixture
+        shell: bash
+        run: |
+          mkdir -p _test/demo-package/vendor/bin _test/demo-package/vendor/magento/magento-coding-standard
+          ln -s "$(command -v phpcs)" _test/demo-package/vendor/bin/phpcs
+          sed 's#<arg name="report" value="json"/>#<arg name="report" value="json"/><arg name="report-file" value="phpcs-report.json"/>#' coding-standard/fixtures/phpcs.xml > _test/demo-package/phpcs.xml
+
+      - name: Test file filtering edge cases
+        shell: bash
+        run: bash coding-standard/test.sh
+
+      - name: Check selected file
+        id: selected
+        continue-on-error: true
+        uses: ./coding-standard
+        with:
+          path: _test/demo-package
+          files: |
+            _test/demo-package/Test/Unit/ItWorksTest.php
+
+      - name: Fail if selected file is not the only violation
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.selected.outcome }}
+        run: |
+          test "$OUTCOME" = failure
+          jq -e --arg suffix '/Test/Unit/ItWorksTest.php' '
+            .files | to_entries | length == 1 and (.[0].key | endswith($suffix)) and
+            any(.[0].value.messages[]; .message | test("^Line exceeds maximum limit of 10 characters; contains [0-9]+ characters$"))
+          ' _test/demo-package/phpcs-report.json
+          rm _test/demo-package/phpcs-report.json
+
+      - name: Skip non-PHP files
+        id: skip
+        uses: ./coding-standard
+        with:
+          path: _test/demo-package
+          files: |
+            _test/demo-package/composer.json
+
+      - name: Fail if non-PHP files run PHPCS
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.skip.outcome }}
+        run: |
+          test "$OUTCOME" = success
+          test ! -e _test/demo-package/phpcs-report.json
+
   compute_matrix:
     if: "!startsWith(github.head_ref, 'release-please')"
     runs-on: ubuntu-latest
