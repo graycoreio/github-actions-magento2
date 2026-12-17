@@ -1,0 +1,11 @@
+{
+  "name": "@graycoreio/github-actions-magento2-check-module-registration",
+  "version": "1.0.0",
+  "description": "A Github Action that checks Magento module registration names.",
+  "private": true,
+  "scripts": {
+    "test": "jest"
+  },
+  "author": "",
+  "license": "MIT"
+}

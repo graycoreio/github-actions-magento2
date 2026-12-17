@@ -1,0 +1,49 @@
+name: Check Module Registration
+
+on:
+  push:
+    branches:
+    - main
+    paths:
+    - ".github/workflows/_internal-check-module-registration.yaml"
+    - "check-module-registration/**"
+    - "_test/demo-package/**"
+    - "!**/*.md"
+  pull_request:
+    branches:
+    - main
+    paths:
+    - ".github/workflows/_internal-check-module-registration.yaml"
+    - "check-module-registration/**"
+    - "_test/demo-package/**"
+    - "!**/*.md"
+
+jobs:
+  check-module-registration:
+    if: "!startsWith(github.head_ref, 'release-please')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - uses: ./check-module-registration
+        with:
+          path: _test/demo-package
+      - name: Create mismatched module
+        shell: bash
+        run: |
+          cp -R _test/demo-package "$RUNNER_TEMP/broken"
+          sed -i 's/Graycore_DemoPackage/Graycore_BrokenPackage/g' "$RUNNER_TEMP/broken/etc/module.xml"
+      - uses: ./check-module-registration
+        id: mismatched-module
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/broken
+      - name: Fail if mismatched module passes
+        if: steps.mismatched-module.outcome != 'failure'
+        shell: bash
+        run: |
+          echo "Expected check-module-registration to fail on a mismatched module name"
+          exit 1

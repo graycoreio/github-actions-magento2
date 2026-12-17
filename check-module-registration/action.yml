@@ -1,0 +1,21 @@
+name: "Check Module Registration"
+author: "Graycore"
+description: "A Github Action that checks module registration names against etc/module.xml at their registered paths."
+
+inputs:
+  path:
+    required: false
+    default: '.'
+    description: "The extension root directory to check recursively."
+
+runs:
+  using: composite
+  steps:
+    - name: Check Module Registration
+      shell: bash
+      working-directory: ${{ inputs.path }}
+      run: php "$GITHUB_ACTION_PATH/check.php" .
+
+branding:
+  icon: "code"
+  color: "green"
