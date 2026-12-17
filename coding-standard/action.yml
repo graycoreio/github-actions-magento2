@@ -83,12 +83,13 @@ runs:
           echo '{}' > composer.coding-standard.json
         fi
 
-        COMPOSER=composer.coding-standard.json composer require "magento/magento-coding-standard:${{ inputs.version || '*' }}" "magento/php-compatibility-fork"
+        COMPOSER=composer.coding-standard.json composer require "magento/magento-coding-standard:${VERSION:-*}" "magento/php-compatibility-fork"
 
         rm -f composer.coding-standard.json composer.coding-standard.lock
       if: steps.check-installed.outputs.installed != 'true'
       env:
         COMPOSER_AUTH: ${{ inputs.composer_auth }}
+        VERSION: ${{ inputs.version }}
 
     - name: Set ignore warnings flag
       shell: bash
@@ -99,16 +100,20 @@ runs:
     - name: Coding Standard Check
       shell: bash
       working-directory: ${{ inputs.path }}
+      env:
+        SEVERITY: ${{ inputs.severity }}
+        WARNING_SEVERITY: ${{ inputs.warning_severity }}
+        ERROR_SEVERITY: ${{ inputs.error_severity }}
       run: |
         FLAGS=()
-        [ -n "${{ inputs.severity }}" ] && FLAGS+=(--severity=${{ inputs.severity }}) || true
-        [ -n "${{ inputs.warning_severity }}" ] && FLAGS+=(--warning-severity=${{ inputs.warning_severity }}) || true
-        [ -n "${{ inputs.error_severity }}" ] && FLAGS+=(--error-severity=${{ inputs.error_severity }}) || true
+        [ -n "${SEVERITY}" ] && FLAGS+=(--severity="${SEVERITY}") || true
+        [ -n "${WARNING_SEVERITY}" ] && FLAGS+=(--warning-severity="${WARNING_SEVERITY}") || true
+        [ -n "${ERROR_SEVERITY}" ] && FLAGS+=(--error-severity="${ERROR_SEVERITY}") || true
 
         if [ -f .phpcs.xml ] || [ -f phpcs.xml ] || [ -f .phpcs.xml.dist ] || [ -f phpcs.xml.dist ]; then
           vendor/bin/phpcs "${FLAGS[@]}"
         else
-          vendor/bin/phpcs --standard=Magento2 --ignore=*vendor/* "${FLAGS[@]}" .
+          vendor/bin/phpcs --standard=Magento2 --ignore='*vendor/*' "${FLAGS[@]}" .
         fi
 
 branding:
