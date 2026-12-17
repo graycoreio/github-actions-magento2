@@ -32,30 +32,40 @@ runs:
   steps:
     - name: Download eComscan
       shell: bash
-      run: wget https://ecomscan.com/downloads/linux-amd64/ecomscan
+      run: |
+        mkdir -p "$RUNNER_TEMP/ecomscan"
+        wget -O "$RUNNER_TEMP/ecomscan/ecomscan" https://ecomscan.com/downloads/linux-amd64/ecomscan
+        chmod +x "$RUNNER_TEMP/ecomscan/ecomscan"
 
-    - name: Fix permissions
-      shell: bash
-      run: chmod +x ecomscan
-  
     - name: Run eComscan
       id: ecomscan
       shell: bash
       env:
         ECOMSCAN_KEY: ${{ inputs.license }}
+        SCAN_PATH: ${{ inputs.path }}
+        SKIP_DATABASE: ${{ inputs.skip_database }}
+        SKIP_SERVER_CHECKS: ${{ inputs.skip-server-checks }}
       run: |
-        [ "${{ inputs.skip-server-checks }}" = "true" ] && export ECOMSCAN_SKIP_SERVER_CHECKS=true
+        if [ -z "$ECOMSCAN_KEY" ]; then
+          echo "::error::No eComscan license was provided to this run"
+          exit 1
+        fi
+        [ "$SKIP_SERVER_CHECKS" = "true" ] && export ECOMSCAN_SKIP_SERVER_CHECKS=true
         FLAGS=(--no-auto-update --deep --format=csv)
-        [ "${{ inputs.skip_database }}" = "true" ] && FLAGS+=(--skip-database)
-        output=$(./ecomscan "${FLAGS[@]}" "${{ inputs.path }}")
+        [ "$SKIP_DATABASE" = "true" ] && FLAGS+=(--skip-database)
+        output=$("$RUNNER_TEMP/ecomscan/ecomscan" "${FLAGS[@]}" "$SCAN_PATH")
+        delimiter="ECOMSCAN_FINDINGS_$(openssl rand -hex 16)"
         {
-          echo "findings<<ECOMSCAN_FINDINGS"
+          echo "findings<<$delimiter"
           [ -n "$output" ] && echo "$output"
-          echo "ECOMSCAN_FINDINGS"
+          echo "$delimiter"
         } >> "$GITHUB_OUTPUT"
         if [ -n "$output" ]; then
+          token=$(openssl rand -hex 16)
+          echo "::stop-commands::$token"
           echo "Security issues found:"
           echo "$output"
+          echo "::$token::"
           exit 1
         fi
 
