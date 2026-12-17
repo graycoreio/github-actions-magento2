@@ -180,4 +180,10 @@ describe('resolveStoreConfig', () => {
       /unknown job "unit-test-extension" for kind "store"/
     );
   });
+
+  it('throws when static-content is used for a store', () => {
+    expect(() => resolveStoreConfig({ jobs: { 'static-content': true } }, MATRIX)).toThrow(
+      /unknown job "static-content" for kind "store"/
+    );
+  });
 });
