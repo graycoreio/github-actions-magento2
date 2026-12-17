@@ -22,6 +22,7 @@ describe('EXTENSION_JOBS', () => {
       'e2e-test',
       'integration_test',
       'phpstan',
+      'static-content',
       'unit-test-extension',
     ]);
   });
@@ -41,14 +42,15 @@ describe('EXTENSION_JOBS', () => {
   });
 
   it('leaves the non-service jobs with empty defaults', () => {
-    for (const name of ['unit-test-extension', 'compile-extension', 'coding-standard', 'phpstan']) {
+    for (const name of ['unit-test-extension', 'compile-extension', 'coding-standard', 'phpstan', 'static-content']) {
       expect(EXTENSION_JOBS[name].services).toEqual([]);
       expect(EXTENSION_JOBS[name].requiredServices).toBeUndefined();
     }
   });
 
-  it('declares phpstan and e2e-test as the opt-in jobs', () => {
+  it('declares phpstan, static-content and e2e-test as the opt-in jobs', () => {
     expect(EXTENSION_JOBS['phpstan'].enabledByDefault).toBe(false);
+    expect(EXTENSION_JOBS['static-content'].enabledByDefault).toBe(false);
     expect(EXTENSION_JOBS['e2e-test'].enabledByDefault).toBe(false);
     for (const name of ['unit-test-extension', 'compile-extension', 'coding-standard', 'integration_test']) {
       expect(EXTENSION_JOBS[name].enabledByDefault).toBeUndefined();
@@ -65,13 +67,14 @@ describe('resolveExtensionConfig', () => {
       'e2e-test',
       'integration_test',
       'phpstan',
+      'static-content',
       'unit-test-extension',
     ]);
   });
 
   it('emits services={} for the non-service jobs', () => {
     const resolved = resolveExtensionConfig({}, MATRIX);
-    for (const name of ['unit-test-extension', 'compile-extension', 'coding-standard', 'phpstan']) {
+    for (const name of ['unit-test-extension', 'compile-extension', 'coding-standard', 'phpstan', 'static-content']) {
       expect(resolved[name].matrix.include[0].services).toEqual({});
     }
   });
@@ -85,6 +88,25 @@ describe('resolveExtensionConfig', () => {
   it('leaves e2e-test disabled until the caller opts in', () => {
     expect(resolveExtensionConfig({}, MATRIX)['e2e-test'].enabled).toBe(false);
     expect(resolveExtensionConfig({ jobs: { 'e2e-test': true } }, MATRIX)['e2e-test'].enabled).toBe(true);
+  });
+
+  it('leaves static-content disabled when the caller says nothing', () => {
+    expect(resolveExtensionConfig({}, MATRIX)['static-content'].enabled).toBe(false);
+  });
+
+  it('enables static-content when the caller opts in', () => {
+    expect(resolveExtensionConfig({ jobs: { 'static-content': true } }, MATRIX)['static-content'].enabled).toBe(true);
+    expect(resolveExtensionConfig({ jobs: { 'static-content': {} } }, MATRIX)['static-content'].enabled).toBe(true);
+    expect(
+      resolveExtensionConfig({ jobs: { 'static-content': { enabled: true } } }, MATRIX)['static-content'].enabled,
+    ).toBe(true);
+  });
+
+  it('honors an explicit opt-out for static-content', () => {
+    expect(resolveExtensionConfig({ jobs: { 'static-content': false } }, MATRIX)['static-content'].enabled).toBe(false);
+    expect(
+      resolveExtensionConfig({ jobs: { 'static-content': { enabled: false } } }, MATRIX)['static-content'].enabled,
+    ).toBe(false);
   });
 
   it('e2e-test includes the web tier on top of the integration_test services', () => {

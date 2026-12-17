@@ -13,6 +13,7 @@
         "compile-extension": { "$ref": "#/$defs/jobConfig" },
         "coding-standard": { "$ref": "#/$defs/jobConfig" },
         "phpstan": { "$ref": "#/$defs/phpstanJobConfig" },
+        "static-content": { "$ref": "#/$defs/staticContentJobConfig" },
         "integration_test": { "$ref": "#/$defs/jobConfig" },
         "e2e-test": { "$ref": "#/$defs/e2eJobConfig" }
       },
@@ -66,6 +67,10 @@
     },
     "phpstanJobConfig": {
       "description": "How the phpstan job should be configured. Opt-in — PHPStan does not run unless this key is present. Analysis itself is configured by a phpstan.neon in your repo: https://phpstan.org/config-reference",
+      "allOf": [{ "$ref": "#/$defs/optInJobConfig" }]
+    },
+    "staticContentJobConfig": {
+      "description": "How the static-content job should be configured. Opt-in — `setup:static-content:deploy` does not run unless this key is present.",
       "allOf": [{ "$ref": "#/$defs/optInJobConfig" }]
     },
     "e2eJobConfig": {

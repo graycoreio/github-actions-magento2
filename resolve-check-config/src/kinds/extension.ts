@@ -13,6 +13,7 @@ export const EXTENSION_JOBS: Record<string, JobDefaults> = {
   'compile-extension': { services: [] },
   'coding-standard': { services: [] },
   'phpstan': { services: [], enabledByDefault: false },
+  'static-content': { services: [], enabledByDefault: false },
   'integration_test': {
     services: [],
     requiredServices: ['db', 'search', 'queue', 'cache'],
