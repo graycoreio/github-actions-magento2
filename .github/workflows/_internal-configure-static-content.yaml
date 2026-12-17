@@ -1,0 +1,147 @@
+name: Configure Static Content Test
+
+on:
+  push:
+    branches:
+    - main
+    paths:
+    - "configure-static-content/**"
+    - "setup-magento/**"
+    - "setup-di-compile/**"
+    - "run-magento-command/**"
+    - "_test/demo-package/**"
+    - ".github/workflows/_internal-configure-static-content.yaml"
+    - "!**/*.md"
+  pull_request:
+    branches:
+    - main
+    paths:
+    - "configure-static-content/**"
+    - "setup-magento/**"
+    - "setup-di-compile/**"
+    - "run-magento-command/**"
+    - "_test/demo-package/**"
+    - ".github/workflows/_internal-configure-static-content.yaml"
+    - "!**/*.md"
+
+jobs:
+  extension-without-database:
+    if: "!startsWith(github.head_ref, 'release-please')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./setup-magento
+        id: magento
+        with:
+          mode: extension
+          php-version: '8.4'
+          tools: composer:v2
+          magento_version: magento/project-community-edition:2.4.8-p3
+
+      - name: Install demo extension
+        working-directory: ${{ steps.magento.outputs.path }}
+        env:
+          COMPOSER_MIRROR_PATH_REPOS: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          composer config repositories.local path ../_test/demo-package
+          composer require 'mage-os/magento2-demo-package:@dev' --no-update
+          composer install --no-interaction --no-progress
+          test ! -L vendor/mage-os/magento2-demo-package
+          test ! -f app/etc/env.php
+
+      - name: Compile without a database
+        uses: ./setup-di-compile
+        with:
+          path: ${{ steps.magento.outputs.path }}
+
+      - name: Configure static content without a database
+        uses: ./configure-static-content
+        with:
+          path: ${{ steps.magento.outputs.path }}
+
+      - name: Assert Luma theme was configured
+        working-directory: ${{ steps.magento.outputs.path }}
+        shell: bash
+        run: |
+          php <<'PHP'
+          <?php
+          $config = require 'app/etc/config.php';
+          if (!isset($config['themes']['frontend/Magento/luma'])) {
+              fwrite(STDERR, "Luma theme missing from config.php\n");
+              exit(1);
+          }
+          PHP
+
+      - name: Deploy Luma without a database
+        uses: ./run-magento-command
+        with:
+          path: ${{ steps.magento.outputs.path }}
+          command: setup:static-content:deploy -f --area frontend --theme Magento/luma en_US
+
+      - name: Assert generated CSS and enabled demo extension
+        working-directory: ${{ steps.magento.outputs.path }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s pub/static/frontend/Magento/luma/en_US/css/styles-m.css
+          php bin/magento module:status --enabled | grep -Fx 'Graycore_DemoPackage'
+
+      - name: Add broken LESS to the installed demo extension
+        working-directory: ${{ steps.magento.outputs.path }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p vendor/mage-os/magento2-demo-package/view/frontend/web/css/source
+          printf '.graycore-demo { color: @graycore_missing_static_content_variable; }\n' \
+            > vendor/mage-os/magento2-demo-package/view/frontend/web/css/source/_module.less
+          rm -rf var/view_preprocessed pub/static/frontend
+
+      - name: Deploy broken LESS
+        id: broken-less
+        continue-on-error: true
+        uses: ./run-magento-command
+        with:
+          path: ${{ steps.magento.outputs.path }}
+          command: setup:static-content:deploy -f --area frontend --theme Magento/luma en_US
+
+      - name: Fail if broken LESS deploy succeeded
+        if: steps.broken-less.outcome != 'failure'
+        shell: bash
+        run: |
+          echo 'Expected deployment to fail on broken LESS.'
+          exit 1
+
+      - name: Fail if the deployment error does not identify the broken LESS
+        working-directory: ${{ steps.magento.outputs.path }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf var/view_preprocessed pub/static/frontend
+          if php -d memory_limit=-1 bin/magento setup:static-content:deploy -f \
+            --area frontend --theme Magento/luma en_US > broken-less.log 2>&1; then
+            cat broken-less.log
+            echo 'Broken LESS unexpectedly deployed successfully.'
+            exit 1
+          fi
+          cat broken-less.log
+          if ! grep -F 'variable @graycore_missing_static_content_variable is undefined' broken-less.log; then
+            echo '::error::Deployment log did not identify the expected broken LESS variable.'
+            exit 1
+          fi
+
+      - name: Assert no database was configured
+        working-directory: ${{ steps.magento.outputs.path }}
+        shell: bash
+        run: |
+          php <<'PHP'
+          <?php
+          $env = is_file('app/etc/env.php') ? require 'app/etc/env.php' : [];
+          if (array_key_exists('db', $env) || array_key_exists('install', $env)) {
+              fwrite(STDERR, "Unexpected database/install configuration\n");
+              exit(1);
+          }
+          echo "Verified env.php has neither db nor install.\n";
+          PHP
