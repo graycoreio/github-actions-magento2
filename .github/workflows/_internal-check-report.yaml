@@ -1,0 +1,263 @@
+name: Check Report Test
+
+on:
+  push:
+    branches:
+    - main
+    paths:
+    - "check-report-record/**"
+    - "check-report-render/**"
+    - ".github/workflows/_internal-check-report.yaml"
+    - "!**/*.md"
+  pull_request:
+    branches:
+    - main
+    paths:
+    - "check-report-record/**"
+    - "check-report-render/**"
+    - ".github/workflows/_internal-check-report.yaml"
+    - "!**/*.md"
+  workflow_dispatch: {}
+
+jobs:
+  matrix:
+    if: "!startsWith(github.head_ref, 'release-please')"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.4']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - id: validate
+        run: echo 'Validation passed'
+      - id: unit
+        continue-on-error: true
+        env:
+          PHP_VERSION: ${{ matrix.php }}
+        run: |
+          if [[ "$PHP_VERSION" == '8.4' ]]; then
+            exit 1
+          fi
+      - id: compile
+        if: steps.unit.outcome == 'success'
+        run: echo 'Compilation passed'
+      - name: Failure outside recorded checks
+        id: outside
+        continue-on-error: true
+        if: matrix.php == '8.3'
+        run: exit 1
+      - name: Record matrix outcomes
+        uses: ./check-report-record
+        if: always()
+        with:
+          label: matrix / Magento 2.4.8-p3 / PHP ${{ matrix.php }}
+          steps: ${{ toJSON(steps) }}
+          checks: validate,unit,compile
+          job_status: failure
+      - name: Fail if the fixture outcomes differ
+        if: always() && (steps.validate.outcome != 'success' || (matrix.php == '8.3' && (steps.unit.outcome != 'success' || steps.compile.outcome != 'success' || steps.outside.outcome != 'failure')) || (matrix.php == '8.4' && (steps.unit.outcome != 'failure' || steps.compile.outcome != 'skipped')))
+        run: exit 1
+
+  passing:
+    if: "!startsWith(github.head_ref, 'release-please')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - id: validate
+        run: echo 'Validation passed'
+      - id: unit
+        run: echo 'Unit tests passed'
+      - id: compile
+        run: echo 'Compilation passed'
+      - uses: ./check-report-record
+        with:
+          label: passing / PHP 8.2
+          steps: ${{ toJSON(steps) }}
+          checks: validate,unit,compile
+
+  render:
+    needs: [matrix, passing]
+    if: always() && !startsWith(github.head_ref, 'release-please')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - uses: ./check-report-render
+        id: report
+        continue-on-error: true
+        with:
+          expected: '3'
+      - name: Fail if failed checks were not detected
+        if: always() && (steps.report.outcome != 'failure' || steps.report.outputs.result != 'failed' || steps.report.outputs.rows != '3')
+        run: exit 1
+      - name: Render with a missing expected row
+        uses: ./check-report-render
+        id: missing
+        continue-on-error: true
+        with:
+          expected: '4'
+          fail_on: ''
+      - name: Fail if a missing row was not detected
+        if: always() && (steps.missing.outcome != 'failure' || steps.missing.outputs.result != 'failed' || steps.missing.outputs.rows != '3')
+        run: exit 1
+      - name: Render without status-based failures
+        uses: ./check-report-render
+        id: passed
+        continue-on-error: true
+        with:
+          expected: '3'
+          fail_on: ''
+      - name: Fail if a complete report did not pass
+        if: always() && (steps.passed.outcome != 'success' || steps.passed.outputs.result != 'passed' || steps.passed.outputs.rows != '3')
+        run: exit 1
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: check-report-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/check-report-assert
+      - name: Render uploaded rows for content assertions
+        id: rerender
+        continue-on-error: true
+        env:
+          RESULTS_DIRECTORY: ${{ runner.temp }}/check-report-assert
+          REPORT_EXPECTED: '4'
+          REPORT_FAIL_ON: ''
+        run: |
+          summary="$RUNNER_TEMP/check-report-assert.md"
+          outputs="$RUNNER_TEMP/check-report-assert.outputs"
+          echo 'Existing summary' > "$summary"
+          touch "$outputs"
+          GITHUB_STEP_SUMMARY="$summary" GITHUB_OUTPUT="$outputs" node check-report-render/dist/index.js
+      - name: Fail if recorded rows or missing-row heading differ
+        if: always()
+        env:
+          RENDER_OUTCOME: ${{ steps.rerender.outcome }}
+        run: |
+          test "$RENDER_OUTCOME" = failure
+          summary="$RUNNER_TEMP/check-report-assert.md"
+          node <<'JS'
+          const fs = require('node:fs');
+          const file = `${process.env.RUNNER_TEMP}/check-report-assert.outputs`;
+          fs.writeFileSync(`${file}.normalized`, fs.readFileSync(file, 'utf8')
+            .replace(/([^\n]+)<<([^\n]+)\n([\s\S]*?)\n\2\n/g, '$1=$3\n'));
+          JS
+          grep -Fx 'Existing summary' "$summary"
+          grep -Fx 'result=failed' "$RUNNER_TEMP/check-report-assert.outputs.normalized"
+          grep -Fx 'rows=3' "$RUNNER_TEMP/check-report-assert.outputs.normalized"
+          grep -Fx '| Matrix cell | validate | unit | compile | job status |' "$summary"
+          grep -Fx '| matrix / Magento 2.4.8-p3 / PHP 8.3 | ✅ passed | ✅ passed | ✅ passed | ❌ failed |' "$summary"
+          grep -Fx '| matrix / Magento 2.4.8-p3 / PHP 8.4 | ✅ passed | ❌ failed | ⛔ blocked |  |' "$summary"
+          grep -Fx '| passing / PHP 8.2 | ✅ passed | ✅ passed | ✅ passed |  |' "$summary"
+          grep -Fx '## ❌ Check report: 1 of 4 expected rows missing' "$summary"
+          grep -Fx 'Missing results: 1 of 4 expected rows were not uploaded.' "$summary"
+
+  wrappers:
+    if: "!startsWith(github.head_ref, 'release-please')"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [empty, download, summary, warning, record-directory]
+    env:
+      FIXTURE_KIND: ${{ matrix.kind }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - name: Prepare wrapper fixture
+        env:
+          FIXTURE_DIRECTORY: ${{ runner.temp }}/check-report-fixture
+        run: |
+          mkdir -p "$FIXTURE_DIRECTORY/results"
+          touch "$FIXTURE_DIRECTORY/outputs" "$FIXTURE_DIRECTORY/summary.md"
+          node <<'JS'
+          const fs = require('node:fs');
+          const kind = process.env.FIXTURE_KIND;
+          const directory = process.env.FIXTURE_DIRECTORY;
+          const result = { schema: 1, label: 'PHP', checks: [{ check: 'unit', status: 'passed' }] };
+          if (kind !== 'empty') fs.writeFileSync(`${directory}/results/check-report-row.json`, JSON.stringify(result));
+          JS
+      - name: Exercise wrapper
+        id: exercise
+        env:
+          FIXTURE_DIRECTORY: ${{ runner.temp }}/check-report-fixture
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          export GITHUB_OUTPUT="$FIXTURE_DIRECTORY/outputs"
+          export GITHUB_STEP_SUMMARY="$FIXTURE_DIRECTORY/summary.md"
+          export RESULTS_DIRECTORY="$FIXTURE_DIRECTORY/results"
+          export REPORT_DOWNLOAD_OUTCOME=success
+          export REPORT_FAIL_ON=failure,blocked,cancelled
+          export REPORT_EXPECTED=''
+          export REPORT_LABEL=PHP
+          export REPORT_STEPS='{"unit":{"outcome":"success"}}'
+          export REPORT_JOB_STATUS=success
+          entry=check-report-render/dist/index.js
+          case "$FIXTURE_KIND" in
+            download) export REPORT_DOWNLOAD_OUTCOME=failure ;;
+            summary) export GITHUB_STEP_SUMMARY="$FIXTURE_DIRECTORY" ;;
+            warning)
+              entry=check-report-record/dist/index.js
+              export REPORT_STEPS='{"unit%\r\n::error::oops":{"outcome":"success","outputs":{"check_result":"unknown"}}}'
+              ;;
+            record-directory) entry=check-report-record/dist/index.js ;;
+          esac
+          node "$entry" > "$FIXTURE_DIRECTORY/log" 2>&1
+      - name: Fail if wrapper outcome or keyed outputs differ
+        if: always()
+        env:
+          FIXTURE_DIRECTORY: ${{ runner.temp }}/check-report-fixture
+          EXERCISE_OUTCOME: ${{ steps.exercise.outcome }}
+        run: |
+          set -euo pipefail
+          node <<'JS'
+          const fs = require('node:fs');
+          const directory = process.env.FIXTURE_DIRECTORY;
+          const file = `${directory}/outputs`;
+          const outputs = fs.readFileSync(file, 'utf8').replace(/([^\n]+)<<([^\n]+)\n([\s\S]*?)\n\2\n/g, '$1=$3\n');
+          fs.writeFileSync(`${directory}/normalized`, outputs);
+          if (['warning', 'record-directory'].includes(process.env.FIXTURE_KIND)) {
+            const values = Object.fromEntries(outputs.trim().split('\n').map(line => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]));
+            if (!values.directory.startsWith(`${process.env.RUNNER_TEMP}/check-report-`)) throw new Error('Record directory is not under RUNNER_TEMP');
+            const result = JSON.parse(fs.readFileSync(`${values.directory}/${values.artifact_name}.json`, 'utf8'));
+            if (result.checks[0].status !== 'passed') throw new Error('Native outcome was not recorded');
+          }
+          JS
+          case "$FIXTURE_KIND" in
+            warning)
+              test "$EXERCISE_OUTCOME" = success
+              grep -Fqx '::warning::Unknown check_result for step unit%25%0D%0A::error::oops; using its outcome' "$FIXTURE_DIRECTORY/log"
+              ;;
+            record-directory) test "$EXERCISE_OUTCOME" = success ;;
+            *)
+              test "$EXERCISE_OUTCOME" = failure
+              grep -Fx 'result=failed' "$FIXTURE_DIRECTORY/normalized"
+              grep -Fx 'rows=0' "$FIXTURE_DIRECTORY/normalized"
+              case "$FIXTURE_KIND" in
+                empty) grep -F 'No results were found' "$FIXTURE_DIRECTORY/summary.md" ;;
+                download) grep -F 'Artifact download failed' "$FIXTURE_DIRECTORY/summary.md" ;;
+                summary) grep -Fq 'Could not write summary' "$FIXTURE_DIRECTORY/log" ;;
+              esac
+              ;;
+          esac
+
+  assert:
+    needs: [matrix, passing, render, wrappers]
+    if: always() && !startsWith(github.head_ref, 'release-please')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any scenario job failed
+        env:
+          RESULTS: ${{ join(needs.*.result, ',') }}
+        run: test "$RESULTS" = success,success,success,success

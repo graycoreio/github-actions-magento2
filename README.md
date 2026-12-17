@@ -47,3 +47,5 @@ If the reusable workflows do not fit your needs, the individual actions are the 
 | [Setup DI Compile](./setup-di-compile/README.md)             | A Github Action that enables all modules and runs `bin/magento setup:di:compile`                 |
 | [Run Magento Command](./run-magento-command/README.md)       | A Github Action that runs a `bin/magento` command on the runner or inside a PHP service container. |
 | [Sansec eComscan](./sansec-ecomscan/README.md)               | A Github Action that runs the Sansec eComscan security scanner.                                  |
+| [Check Report Record](./check-report-record/README.md)       | A Github Action that records matrix check outcomes as an artifact.                              |
+| [Check Report Render](./check-report-render/README.md)       | A Github Action that aggregates matrix check outcomes into one run summary.                     |
