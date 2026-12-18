@@ -51,13 +51,13 @@ jobs:
         matrix: ${{ steps.supported-version.outputs.matrix }}
       steps:
         - uses: actions/checkout@v6
-        - uses: graycoreio/github-actions-magento2/supported-version@v9.5.0
+        - uses: graycoreio/github-actions-magento2/supported-version@v10.0.0
           with:
             include_services: true
           id: supported-version
   integration-workflow:
     needs: compute_matrix
-    uses: graycoreio/github-actions-magento2/.github/workflows/integration.yaml@v9.5.0
+    uses: graycoreio/github-actions-magento2/.github/workflows/integration.yaml@v10.0.0
     with:
       package_name: my-vendor/package
       matrix: ${{ needs.compute_matrix.outputs.matrix }}

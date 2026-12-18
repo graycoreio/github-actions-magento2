@@ -29,7 +29,7 @@ jobs:
       matrix: ${{ steps.supported-version.outputs.matrix }}
     steps:
       - uses: actions/checkout@v6
-      - uses: graycoreio/github-actions-magento2/supported-version@v9.5.0
+      - uses: graycoreio/github-actions-magento2/supported-version@v10.0.0
         id: supported-version
 
   compile:
@@ -41,19 +41,19 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v9.5.0
+      - uses: graycoreio/github-actions-magento2/setup-magento@v10.0.0
         id: setup-magento
         with:
           php-version: ${{ matrix.php }}
           tools: composer:v${{ matrix.composer }}
 
-      - uses: graycoreio/github-actions-magento2/cache-magento@v9.5.0
+      - uses: graycoreio/github-actions-magento2/cache-magento@v10.0.0
 
       - run: composer install
         env:
           COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
 
-      - uses: graycoreio/github-actions-magento2/setup-di-compile@v9.5.0
+      - uses: graycoreio/github-actions-magento2/setup-di-compile@v10.0.0
         with:
           path: ${{ steps.setup-magento.outputs.path }}
 ```

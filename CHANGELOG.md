@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [10.0.0](https://github.com/graycoreio/github-actions-magento2/compare/v9.5.0...v10.0.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* **supported-version:** Composer moves to 2.11.4 for Magento 2.4.7 to 2.4.9 and `next`, Mage-OS 1.0.2 to 4.1.0 except Mage-OS 2.2.1, and Mage-OS minimal 3.0.0 to 4.1.0. Mage-OS 3.1.0 to 3.6.0 move from PHP 8.4 to 8.5. To keep the old Composer or PHP, pin the previous release or override `composer` and `php` in your matrix.
+
+### Features
+
+* **coding-standard:** add files input ([#425](https://github.com/graycoreio/github-actions-magento2/issues/425)) ([e42b324](https://github.com/graycoreio/github-actions-magento2/commit/e42b324400c8d61dbd14069a0645fc7e00f6cdbb))
+* **resolve-check-config:** add static-content job to check-extension config ([#423](https://github.com/graycoreio/github-actions-magento2/issues/423)) ([73b93cd](https://github.com/graycoreio/github-actions-magento2/commit/73b93cd39de4a5a86eaf390cab7d99f5c01c3aa8))
+* **supported-version:** run Composer 2.11.4 and Mage-OS 3.x on PHP 8.5 ([#426](https://github.com/graycoreio/github-actions-magento2/issues/426)) ([839212b](https://github.com/graycoreio/github-actions-magento2/commit/839212bb06e6cc10fb31e6677630e8cb84176cda))
+
+
+### Bug Fixes
+
+* **coding-standard:** pass inputs to scripts through env vars ([#417](https://github.com/graycoreio/github-actions-magento2/issues/417)) ([9025b4d](https://github.com/graycoreio/github-actions-magento2/commit/9025b4d7d0657d9421833dcac6d23e2ec53b4652))
+* **fix-magento-install:** cover the advisories that block older Mage-OS and Magento 2.4.7 ([#416](https://github.com/graycoreio/github-actions-magento2/issues/416)) ([132e0e9](https://github.com/graycoreio/github-actions-magento2/commit/132e0e94c105ebfea146b1d9148f12017006544d))
+* **sansec-ecomscan:** harden against untrusted input and scan output ([#419](https://github.com/graycoreio/github-actions-magento2/issues/419)) ([afcc943](https://github.com/graycoreio/github-actions-magento2/commit/afcc94310342c82190f00180b37710fee34f42cd))
+* **supported-version:** date the March and May 2026 Magento patches by Adobe's schedule ([#418](https://github.com/graycoreio/github-actions-magento2/issues/418)) ([b790953](https://github.com/graycoreio/github-actions-magento2/commit/b790953ee9dc1a95532cf778b5da7f59f605e411))
+* **supported-version:** install ecosystem nightlies from the repository that serves them ([#427](https://github.com/graycoreio/github-actions-magento2/issues/427)) ([9537ec1](https://github.com/graycoreio/github-actions-magento2/commit/9537ec11aebeb725360a9c17f1566f512a94b4a3))
+
 ## [9.5.0](https://github.com/graycoreio/github-actions-magento2/compare/v9.4.1...v9.5.0) (2026-12-13)
 
 
