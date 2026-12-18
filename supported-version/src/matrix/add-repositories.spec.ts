@@ -1,4 +1,4 @@
-import { addRepositories } from "./add-repositories";
+import { addRepositories, NIGHTLY_PACKAGE_REPOSITORIES } from "./add-repositories";
 import { GithubActionsMatrix, PackageMatrixVersion } from "./matrix-type";
 
 const matrixFor = (magento: string): GithubActionsMatrix => ({
@@ -14,8 +14,10 @@ describe('addRepositories', () => {
             .toBe("https://mirror.mage-os.org/");
     });
 
-    it('uses the given repository for every entry', () => {
-        expect(addRepositories(matrixFor("magento/project-community-edition:@alpha"), "https://upstream-nightly.mage-os.org").include[0].repository)
+    it('sets the nightly repository that serves the package', () => {
+        expect(addRepositories(matrixFor("mage-os/project-community-edition:@alpha"), NIGHTLY_PACKAGE_REPOSITORIES).include[0].repository)
+            .toBe("https://nightly.mage-os.org");
+        expect(addRepositories(matrixFor("magento/project-community-edition:@alpha"), NIGHTLY_PACKAGE_REPOSITORIES).include[0].repository)
             .toBe("https://upstream-nightly.mage-os.org");
     });
 

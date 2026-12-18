@@ -155,8 +155,11 @@ describe('getMatrixForKind for ecosystem', () => {
 
         expect(result.magento).toEqual([
             "mage-os/project-community-edition:@alpha",
-            "mage-os/project-minimal-edition:@alpha",
             "magento/project-community-edition:@alpha",
+        ]);
+        expect(result.include.map((entry) => entry.repository)).toEqual([
+            "https://nightly.mage-os.org",
+            "https://upstream-nightly.mage-os.org",
         ]);
     });
 
@@ -186,12 +189,6 @@ describe('getMatrixForKind for ecosystem', () => {
         ]);
     });
 
-    it('sets the nightly repository for every entry for `nightly`', () => {
-        const result = getMatrixForKind("nightly", project);
-
-        expect(result.include.every((entry) => entry.repository === "https://upstream-nightly.mage-os.org")).toBe(true);
-    });
-
     it('returns a matrix for `custom` versions from different projects', () => {
         const result = getMatrixForKind("custom", project, "mage-os/project-community-edition:1.0.0,magento/project-community-edition:2.4.8");
 
@@ -203,6 +200,10 @@ describe('getMatrixForKind for ecosystem', () => {
 })
 
 describe('getMatrixForKind repository', () => {
+    it('throws a helpful exception for `nightly` of a project without one', () => {
+        expect(() => getMatrixForKind("nightly", "mage-os-minimal")).toThrow('Project "mage-os-minimal" has no nightly version');
+    });
+
     it.each(["mage-os", "mage-os-minimal", "magento-open-source"])('does not set a repository for %s', (project) => {
         const result = getMatrixForKind("latest", project);
 

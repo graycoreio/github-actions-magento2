@@ -70,7 +70,7 @@ describe('resolveVersion', () => {
     it('only resolves the packages of the given project', () => {
         expect(resolveVersion('mage-os', 'magento/project-community-edition')).toBeUndefined();
         expect(resolveVersion('ecosystem', 'magento/project-community-edition')).toBeDefined();
-        expect(resolveVersion('ecosystem', 'mage-os/project-minimal-edition:next')).toBeDefined();
+        expect(resolveVersion('ecosystem', 'mage-os/project-community-edition:next')).toBeDefined();
     });
 
     it.each([
