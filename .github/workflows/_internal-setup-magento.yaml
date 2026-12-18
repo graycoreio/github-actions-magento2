@@ -32,10 +32,13 @@ jobs:
       matrix: ${{ steps.supported-version.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
+      # Temporary for #426: install every version whose Composer or PHP that PR changed.
+      # Revert to `kind: currently-supported` once they pass.
       - uses: ./supported-version
         with:
           project: ecosystem
-          kind: currently-supported
+          kind: custom
+          custom_versions: mage-os/project-minimal-edition:3.0.0,mage-os/project-minimal-edition:4.0.0,mage-os/project-minimal-edition:4.1.0,mage-os/project-community-edition:1.0.2,mage-os/project-community-edition:1.0.3,mage-os/project-community-edition:1.0.4,mage-os/project-community-edition:1.0.5,mage-os/project-community-edition:1.0.6,mage-os/project-community-edition:1.1.0,mage-os/project-community-edition:1.1.1,mage-os/project-community-edition:1.2.0,mage-os/project-community-edition:1.3.0,mage-os/project-community-edition:1.3.1,mage-os/project-community-edition:2.0.0,mage-os/project-community-edition:2.1.0,mage-os/project-community-edition:2.2.0,mage-os/project-community-edition:2.2.1,mage-os/project-community-edition:2.2.2,mage-os/project-community-edition:2.3.0,mage-os/project-community-edition:3.0.0,mage-os/project-community-edition:3.1.0,mage-os/project-community-edition:3.2.0,mage-os/project-community-edition:3.3.0,mage-os/project-community-edition:3.4.0,mage-os/project-community-edition:3.5.0,mage-os/project-community-edition:3.6.0,mage-os/project-community-edition:4.0.0,mage-os/project-community-edition:4.1.0,magento/project-community-edition:2.4.7,magento/project-community-edition:2.4.7-p1,magento/project-community-edition:2.4.7-p2,magento/project-community-edition:2.4.7-p3,magento/project-community-edition:2.4.7-p4,magento/project-community-edition:2.4.7-p5,magento/project-community-edition:2.4.7-p6,magento/project-community-edition:2.4.7-p7,magento/project-community-edition:2.4.7-p8,magento/project-community-edition:2.4.7-p9,magento/project-community-edition:2.4.7-p10,magento/project-community-edition:2.4.8,magento/project-community-edition:2.4.8-p1,magento/project-community-edition:2.4.8-p2,magento/project-community-edition:2.4.8-p3,magento/project-community-edition:2.4.8-p4,magento/project-community-edition:2.4.8-p5,magento/project-community-edition:2.4.9
         id: supported-version
       - run: echo ${{ steps.supported-version.outputs.matrix }}
 
