@@ -200,6 +200,10 @@ describe('getMatrixForKind for ecosystem', () => {
 })
 
 describe('getMatrixForKind repository', () => {
+    it('throws a helpful exception for `nightly` of a project without one', () => {
+        expect(() => getMatrixForKind("nightly", "mage-os-minimal")).toThrow('Project "mage-os-minimal" has no nightly version');
+    });
+
     it.each(["mage-os", "mage-os-minimal", "magento-open-source"])('does not set a repository for %s', (project) => {
         const result = getMatrixForKind("latest", project);
 

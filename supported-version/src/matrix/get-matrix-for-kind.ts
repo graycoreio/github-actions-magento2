@@ -34,8 +34,13 @@ const getMatrixForKindWithoutRepositories = (kind: string, project: string, vers
           return getMatrixForVersions(project, onlyReleased(project, getUsableVersions(project), new Date()));
         case 'preview':
           return getMatrixForVersions(project, getUsableVersions(project));
-        case 'nightly':
-          return amendMatrixForNext(getMatrixForVersions(project, nightlyJson[project as keyof typeof nightlyJson]), NIGHTLY_REPOSITORY, getDayBefore());
+        case 'nightly': {
+          const nightly = nightlyJson[project as keyof typeof nightlyJson];
+          if (nightly === undefined) {
+            throw new Error(`Project "${project}" has no nightly version`);
+          }
+          return amendMatrixForNext(getMatrixForVersions(project, nightly), NIGHTLY_REPOSITORY, getDayBefore());
+        }
         case 'all':
           return getMatrixForVersions(project, onlyReleased(project, Object.keys(getIndividualVersionsForProject(project)), new Date()));
         case 'custom':

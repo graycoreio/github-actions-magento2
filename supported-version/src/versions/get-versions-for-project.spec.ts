@@ -25,7 +25,7 @@ describe('getNextVersionsForProject', () => {
     it('returns the version under development for each project', () => {
         expect(Object.keys(getNextVersionsForProject("magento-open-source"))).toEqual(['magento/project-community-edition:next'])
         expect(Object.keys(getNextVersionsForProject("mage-os"))).toEqual(['mage-os/project-community-edition:next'])
-        expect(Object.keys(getNextVersionsForProject("mage-os-minimal"))).toEqual(['mage-os/project-minimal-edition:next'])
+        expect(Object.keys(getNextVersionsForProject("mage-os-minimal"))).toEqual([])
     })
 
     it('returns the next versions of every project for ecosystem', () => {
