@@ -1,0 +1,11 @@
+{
+  "name": "@graycoreio/github-actions-magento2-configure-static-content",
+  "version": "1.0.0",
+  "description": "Prepare Magento static content configuration without a database.",
+  "private": true,
+  "scripts": {
+    "test": "jest"
+  },
+  "author": "",
+  "license": "MIT"
+}

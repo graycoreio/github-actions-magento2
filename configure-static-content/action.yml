@@ -1,0 +1,23 @@
+name: "Configure Static Content"
+author: "Graycore"
+description: "A Github Action that prepares config.php for static content deployment without a database."
+
+inputs:
+  path:
+    required: false
+    default: "."
+    description: "Path to the Magento root directory. Accepts the output of the setup-magento action."
+
+runs:
+  using: "composite"
+  steps:
+    - name: Configure static content
+      shell: bash
+      env:
+        MAGENTO_ROOT: ${{ inputs.path }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: php "$ACTION_PATH/static-content-config.php" "$MAGENTO_ROOT"
+
+branding:
+  icon: "code"
+  color: "green"
