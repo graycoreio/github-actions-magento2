@@ -26,7 +26,7 @@ See the [action.yml](./action.yml)
 - `custom` - A custom subset of the versions, as specified by you. Requires `custom_versions` sibling key.
 - `usable` - All versions of Magento, minus any that can no longer be installed or used under normal circumstances.
 - `preview` - The `usable` versions, plus any that are specified ahead of their release date. Every other kind leaves a version out until its release date.
-- `nightly` - The nightly version of Magento (from `https://upstream-nightly.mage-os.org`) or Mage-OS (from `https://nightly.mage-os.org`). `ecosystem` has no Mage-OS minimal nightly.
+- `nightly` - The nightly version of Magento (from `https://upstream-nightly.mage-os.org`) or Mage-OS (from `https://nightly.mage-os.org`).
 - `recent` - Versions released within a configurable time window from today (see `recent_time_frame`).
 - `all` - All versions of Magento (including patched/unpatched versions).
 
