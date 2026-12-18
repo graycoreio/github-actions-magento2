@@ -15,7 +15,7 @@ inputs:
   files:
     required: false
     default: ""
-    description: "A newline-separated list of repository-relative files to check. If empty, checks the usual scope."
+    description: "A newline-separated list of files to check, relative to `path`. If empty, checks everything."
 
   severity:
     required: false
@@ -103,27 +103,6 @@ runs:
       if: inputs.ignore_warnings == 'true'
 
     - name: Coding Standard Check
-      if: inputs.files == ''
-      shell: bash
-      working-directory: ${{ inputs.path }}
-      env:
-        SEVERITY: ${{ inputs.severity }}
-        WARNING_SEVERITY: ${{ inputs.warning_severity }}
-        ERROR_SEVERITY: ${{ inputs.error_severity }}
-      run: |
-        FLAGS=()
-        [ -n "${SEVERITY}" ] && FLAGS+=(--severity="${SEVERITY}") || true
-        [ -n "${WARNING_SEVERITY}" ] && FLAGS+=(--warning-severity="${WARNING_SEVERITY}") || true
-        [ -n "${ERROR_SEVERITY}" ] && FLAGS+=(--error-severity="${ERROR_SEVERITY}") || true
-
-        if [ -f .phpcs.xml ] || [ -f phpcs.xml ] || [ -f .phpcs.xml.dist ] || [ -f phpcs.xml.dist ]; then
-          vendor/bin/phpcs "${FLAGS[@]}"
-        else
-          vendor/bin/phpcs --standard=Magento2 --ignore='*vendor/*' "${FLAGS[@]}" .
-        fi
-
-    - name: Coding Standard Check Files
-      if: inputs.files != ''
       shell: bash
       working-directory: ${{ inputs.path }}
       env:
@@ -131,8 +110,7 @@ runs:
         SEVERITY: ${{ inputs.severity }}
         WARNING_SEVERITY: ${{ inputs.warning_severity }}
         ERROR_SEVERITY: ${{ inputs.error_severity }}
-        ACTION_PATH: ${{ github.action_path }}
-      run: bash "${ACTION_PATH}/check-files.sh"
+      run: bash "${{ github.action_path }}/coding-standard.sh"
 
 branding:
   icon: "code"

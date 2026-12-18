@@ -9,11 +9,7 @@ A Github Action that runs the Magento Coding Standard.
 
 See the [action.yml](./action.yml)
 
-`files` optionally accepts a newline-separated list of paths relative to the repository root (`GITHUB_WORKSPACE`). Only existing `.php`/`.phtml` files resolving inside both `path` and the repository are considered; whitespace and blank lines are ignored, and paths with spaces work.
-
-Explicit files replace the ruleset's `<file>` scope. Ordinary exclude patterns and extension settings still apply; `type="relative"` exclude patterns do not apply to explicit files in PHPCS 3.
-
-Empty or unset `files` runs the full check. A non-empty list with no eligible files skips PHPCS with a notice.
+`files` limits the check to the listed files (relative to `path`). 
 
 ## Usage
 
