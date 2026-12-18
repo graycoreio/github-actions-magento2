@@ -7,6 +7,8 @@ on:
     paths:
     - ".github/workflows/_internal-supported-version.yaml"
     - "supported-version/**"
+    - "check-report-record/**"
+    - "check-report-render/**"
     - "package-lock.json"
     - "!**/*.md"
   pull_request:
@@ -15,6 +17,8 @@ on:
     paths:
     - ".github/workflows/_internal-supported-version.yaml"
     - "supported-version/**"
+    - "check-report-record/**"
+    - "check-report-render/**"
     - "package-lock.json"
     - "!**/*.md"
 

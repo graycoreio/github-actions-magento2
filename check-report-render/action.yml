@@ -1,0 +1,55 @@
+name: Check Report Render
+author: Graycore
+description: A Github Action that aggregates matrix check outcomes into one run summary
+
+inputs:
+  fail_on:
+    description: Comma-separated outcomes or result statuses that fail the report
+    required: false
+    default: failure,blocked,cancelled
+  expected:
+    description: Optional expected number of matrix rows; fewer uploaded rows fail the report
+    required: false
+    default: ''
+
+outputs:
+  result:
+    description: Overall passed or failed status; exceptions return failed
+    value: ${{ steps.render.outputs.result }}
+  rows:
+    description: Number of rendered matrix rows; exceptions return zero
+    value: ${{ steps.render.outputs.rows }}
+
+runs:
+  using: composite
+  steps:
+    - name: Prepare report directory
+      id: prepare
+      if: always()
+      shell: bash
+      run: |
+        set -euo pipefail
+        directory="$(mktemp -d "$RUNNER_TEMP/check-report.XXXXXX")"
+        echo "directory=$directory" >> "$GITHUB_OUTPUT"
+    - name: Download matrix rows
+      id: download
+      if: always() && steps.prepare.outcome == 'success'
+      uses: actions/download-artifact@v8
+      with:
+        pattern: check-report-*
+        merge-multiple: true
+        path: ${{ steps.prepare.outputs.directory }}
+    - name: Render matrix report
+      id: render
+      if: always() && steps.prepare.outcome == 'success'
+      shell: bash
+      env:
+        REPORT_FAIL_ON: ${{ inputs.fail_on }}
+        REPORT_EXPECTED: ${{ inputs.expected }}
+        REPORT_DOWNLOAD_OUTCOME: ${{ steps.download.outcome }}
+        RESULTS_DIRECTORY: ${{ steps.prepare.outputs.directory }}
+      run: node "$GITHUB_ACTION_PATH/dist/index.js"
+
+branding:
+  icon: check-square
+  color: green

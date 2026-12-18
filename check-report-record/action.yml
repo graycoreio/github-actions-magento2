@@ -1,0 +1,48 @@
+name: Check Report Record
+author: Graycore
+description: A Github Action that records matrix check outcomes as an artifact
+
+inputs:
+  label:
+    description: Unique matrix row label; must not be empty
+    required: false
+    default: ''
+  steps:
+    description: 'Caller steps context as JSON: toJSON(steps)'
+    required: false
+    default: '{}'
+  checks:
+    description: Comma-separated step ids in execution order; defaults to all ids in steps
+    required: false
+    default: ''
+  job_status:
+    description: Caller job status; adds a check for otherwise unrecorded failure or cancellation
+    required: false
+    default: ${{ job.status }}
+
+runs:
+  using: composite
+  steps:
+    - name: Record step outcomes
+      id: record
+      if: always()
+      shell: bash
+      env:
+        REPORT_LABEL: ${{ inputs.label }}
+        REPORT_STEPS: ${{ inputs.steps }}
+        REPORT_CHECKS: ${{ inputs.checks }}
+        REPORT_JOB_STATUS: ${{ inputs.job_status }}
+      run: node "$GITHUB_ACTION_PATH/dist/index.js"
+    - name: Upload matrix row
+      if: always() && steps.record.outcome == 'success'
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ steps.record.outputs.artifact_name }}
+        path: ${{ steps.record.outputs.directory }}/*.json
+        if-no-files-found: error
+        overwrite: true
+        retention-days: 1
+
+branding:
+  icon: check-square
+  color: green
