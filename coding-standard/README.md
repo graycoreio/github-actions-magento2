@@ -9,8 +9,6 @@ A Github Action that runs the Magento Coding Standard.
 
 See the [action.yml](./action.yml)
 
-`files` limits the check to the listed files (relative to `path`). 
-
 ## Usage
 
 The caller is responsible for checking out the repository and setting up PHP before calling this action.
