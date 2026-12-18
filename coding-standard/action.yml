@@ -12,6 +12,11 @@ inputs:
     required: false
     description: "The version of the coding standard to use. If not provided, will use the latest version."
 
+  files:
+    required: false
+    default: ""
+    description: "A newline-separated list of files to check, relative to `path`. If empty, checks everything."
+
   severity:
     required: false
     default: ""
@@ -101,20 +106,11 @@ runs:
       shell: bash
       working-directory: ${{ inputs.path }}
       env:
+        FILES: ${{ inputs.files }}
         SEVERITY: ${{ inputs.severity }}
         WARNING_SEVERITY: ${{ inputs.warning_severity }}
         ERROR_SEVERITY: ${{ inputs.error_severity }}
-      run: |
-        FLAGS=()
-        [ -n "${SEVERITY}" ] && FLAGS+=(--severity="${SEVERITY}") || true
-        [ -n "${WARNING_SEVERITY}" ] && FLAGS+=(--warning-severity="${WARNING_SEVERITY}") || true
-        [ -n "${ERROR_SEVERITY}" ] && FLAGS+=(--error-severity="${ERROR_SEVERITY}") || true
-
-        if [ -f .phpcs.xml ] || [ -f phpcs.xml ] || [ -f .phpcs.xml.dist ] || [ -f phpcs.xml.dist ]; then
-          vendor/bin/phpcs "${FLAGS[@]}"
-        else
-          vendor/bin/phpcs --standard=Magento2 --ignore='*vendor/*' "${FLAGS[@]}" .
-        fi
+      run: bash "${{ github.action_path }}/coding-standard.sh"
 
 branding:
   icon: "code"

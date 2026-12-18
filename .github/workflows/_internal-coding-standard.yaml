@@ -63,3 +63,11 @@ jobs:
         with:
           version: ${{ github.event.inputs.version || '*' }}
           path: ${{ github.event.inputs.path || '_test/demo-package' }}
+
+      - name: Check selected files with the Magento standard
+        uses: './coding-standard'
+        with:
+          path: _test/demo-package
+          files: |
+            registration.php
+            Test/Unit/ItWorksTest.php
