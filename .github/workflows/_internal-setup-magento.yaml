@@ -32,12 +32,10 @@ jobs:
       matrix: ${{ steps.supported-version.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
-      # Temporary for #426: install `:next` from the nightly repository. The other versions #426 changes passed in an earlier run.
-      # Revert to `kind: currently-supported` once it passes.
       - uses: ./supported-version
         with:
           project: ecosystem
-          kind: nightly
+          kind: currently-supported
         id: supported-version
       - run: echo ${{ steps.supported-version.outputs.matrix }}
 
