@@ -155,8 +155,11 @@ describe('getMatrixForKind for ecosystem', () => {
 
         expect(result.magento).toEqual([
             "mage-os/project-community-edition:@alpha",
-            "mage-os/project-minimal-edition:@alpha",
             "magento/project-community-edition:@alpha",
+        ]);
+        expect(result.include.map((entry) => entry.repository)).toEqual([
+            "https://nightly.mage-os.org",
+            "https://upstream-nightly.mage-os.org",
         ]);
     });
 
@@ -184,12 +187,6 @@ describe('getMatrixForKind for ecosystem', () => {
             "https://repo.mage-os.org/",
             "https://mirror.mage-os.org/",
         ]);
-    });
-
-    it('sets the nightly repository for every entry for `nightly`', () => {
-        const result = getMatrixForKind("nightly", project);
-
-        expect(result.include.every((entry) => entry.repository === "https://upstream-nightly.mage-os.org")).toBe(true);
     });
 
     it('returns a matrix for `custom` versions from different projects', () => {

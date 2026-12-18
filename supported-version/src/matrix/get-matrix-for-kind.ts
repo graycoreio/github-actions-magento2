@@ -8,7 +8,7 @@ import { getUsableVersions } from "../kind/get-usable";
 import { onlyReleased } from "../kind/get-released";
 import { amendMatrixForNext } from "../nightly/amend-matrix-for-next";
 import { getRecentVersions } from "../kind/recent";
-import { addRepositories } from "./add-repositories";
+import { addRepositories, NIGHTLY_PACKAGE_REPOSITORIES } from "./add-repositories";
 import { GithubActionsMatrix } from "./matrix-type";
 
 const NIGHTLY_REPOSITORY = 'https://upstream-nightly.mage-os.org';
@@ -18,7 +18,7 @@ export const getMatrixForKind = (kind: string, project: string, versions = "", r
 
     // An ecosystem matrix mixes packages that are served by different Composer repositories.
     if (project === 'ecosystem') {
-        return addRepositories(matrix, kind === 'nightly' ? NIGHTLY_REPOSITORY : undefined);
+        return kind === 'nightly' ? addRepositories(matrix, NIGHTLY_PACKAGE_REPOSITORIES) : addRepositories(matrix);
     }
 
     return matrix;
