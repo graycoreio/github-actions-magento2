@@ -51,7 +51,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v9.5.0 # x-release-please-version
+      - uses: graycoreio/github-actions-magento2/setup-magento@v10.0.0 # x-release-please-version
         id: setup-magento
         with:
           php-version: "8.3"
@@ -90,7 +90,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: graycoreio/github-actions-magento2/setup-magento@v9.5.0
+      - uses: graycoreio/github-actions-magento2/setup-magento@v10.0.0
         id: setup-magento
         with:
           php-version: "8.3"
