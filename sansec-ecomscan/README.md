@@ -32,7 +32,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: graycoreio/github-actions-magento2/sansec-ecomscan@v9.5.0
+      - uses: graycoreio/github-actions-magento2/sansec-ecomscan@v10.0.0
         with:
           license: ${{ secrets.SANSEC_LICENSE_KEY }}
 ```
@@ -55,7 +55,7 @@ Under `pull_request_target`, `actions/checkout` checks out the base branch by de
 
       - run: find source -type l -delete
 
-      - uses: graycoreio/github-actions-magento2/sansec-ecomscan@v9.5.0
+      - uses: graycoreio/github-actions-magento2/sansec-ecomscan@v10.0.0
         with:
           license: ${{ secrets.SANSEC_LICENSE_KEY }}
           path: source
