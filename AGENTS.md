@@ -97,7 +97,7 @@ Run `npm test` inside `supported-version/` before declaring done.
 
 ## @workflow-agent
 
-Owns all externally-facing aspects of the repo: every root-level composite action and the three public reusable workflows (`integration.yaml`, `check-extension.yaml`, `check-store.yaml`). Changes here affect downstream callers.
+Owns all externally-facing aspects of the repo: every root-level composite action and the two public reusable workflows (`check-extension.yaml`, `check-store.yaml`). Changes here affect downstream callers.
 
 ### Boundaries
 
