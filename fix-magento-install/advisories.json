@@ -41,6 +41,20 @@
     "mage-os": ">=3.0.0 <4.2.0"
   },
   {
+    "id": "PKSA-hqv4-17sz-1xjt",
+    "package": "predis/predis",
+    "reason": "No patched predis/predis 2.x: https://github.com/predis/predis/security/advisories/GHSA-694h-p8j6-pw4j",
+    "magento": ">=2.4.9",
+    "mage-os": ">=3.0.0 <4.2.0"
+  },
+  {
+    "id": "PKSA-9dc3-9gw5-3ypy",
+    "package": "predis/predis",
+    "reason": "No patched predis/predis 2.x: https://github.com/predis/predis/security/advisories/GHSA-wq5p-q267-q2qv",
+    "magento": ">=2.4.9",
+    "mage-os": ">=3.0.0 <4.2.0"
+  },
+  {
     "id": "PKSA-vsw1-c3px-5pp8",
     "package": "openai-php/client",
     "reason": "No patched openai-php/client 0.10.x, which mage-os/module-automatic-translation 1.9.1 requires: https://github.com/openai-php/client/security/advisories/GHSA-g2jm-j3rw-vqcm",
