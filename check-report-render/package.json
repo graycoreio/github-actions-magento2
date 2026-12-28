@@ -1,0 +1,21 @@
+{
+  "name": "@graycoreio/github-actions-magento2-check-report-render",
+  "version": "1.0.0",
+  "description": "A Github Action that renders matrix check outcomes in the run summary",
+  "main": "index.js",
+  "private": true,
+  "scripts": {
+    "build": "npx esbuild --outfile=dist/index.js --platform=node --bundle --minify src/index.ts",
+    "test": "jest"
+  },
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@actions/core": "3.0.1"
+  },
+  "devDependencies": {
+    "@types/jest": "30.0.0",
+    "jest": "30.4.2",
+    "ts-jest": "0.0.0-PLACEHOLDER"
+  }
+}
