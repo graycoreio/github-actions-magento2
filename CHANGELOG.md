@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [10.0.1](https://github.com/graycoreio/github-actions-magento2/compare/v10.0.0...v10.0.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **fix-magento-install:** ignore predis `PKSA-b9nx-czcm-7mvn` ([#434](https://github.com/graycoreio/github-actions-magento2/issues/434)) ([5cb6516](https://github.com/graycoreio/github-actions-magento2/commit/5cb6516440b1d527ea02bd9d69543614e0745b3a))
+
 ## [10.0.0](https://github.com/graycoreio/github-actions-magento2/compare/v9.5.0...v10.0.0) (2026-12-27)
 
 
